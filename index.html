@@ -488,7 +488,7 @@ function playCard(i){
   G.hand.splice(i, 1);
   G.discardPile.push(card);   // 打出的牌进弃牌堆，牌组才能循环
 
-  let floatDmg = 0, floatCrit = false, floatCombo = 0;
+  let floatDmg = 0, floatCrit = false, floatCombo = 0, floatOff = false;
   if (c.type === 'atk'){
     let p = cardPower(card);
     if (c.rnd){
@@ -504,6 +504,7 @@ function playCard(i){
     const prefer = G.battle.prefer || [];
     const matched = card.id === 'brute' || card.id === 'randc' || !prefer.length || prefer.includes(card.id);
     if (!matched) p = Math.round(p * 0.65);
+    floatOff = !matched;
     // 暴击
     const crit = rng() < 0.15;
     if (crit) p = Math.round(p * 1.5);
@@ -548,7 +549,8 @@ function playCard(i){
   }
   render();
   if (floatDmg > 0){
-    const txt = (floatCombo > 1 ? `×${floatCombo} ` : '') + '-' + floatDmg + (floatCrit ? ' 暴击!' : '');
+    const txt = (floatCombo > 1 ? `×${floatCombo} ` : '') + '-' + floatDmg
+              + (floatCrit ? ' 暴击!' : '') + (floatOff ? ' 折扣' : '');
     showFloat(txt, floatCrit ? 'down crit' : 'down');
   }
 }
@@ -851,6 +853,11 @@ function loadGame(){
       if (!Array.isArray(G.battle.pattern) || !G.battle.pattern.length) G.battle.pattern = ['atk'];
       if (G.battle.intentIdx == null) G.battle.intentIdx = 0;
       if (G.battle.atkBuff == null) G.battle.atkBuff = 0;
+      // 老存档的战斗没有 prefer 字段，按名字找回这题该认哪些算法
+      if (!Array.isArray(G.battle.prefer)){
+        const src = ENEMIES.find(x => x.id === G.battle.id || x.name === G.battle.name);
+        G.battle.prefer = src ? src.prefer.slice() : [];
+      }
     }
     return true;
   }catch(e){ return false; }
@@ -963,7 +970,7 @@ function render(){
       ${lowHp ? '<div class="omen">⚡ AC 之兆 · 再推一把就到手了</div>' : ''}
       <div class="intent"><span class="ico">${intentIcon()}</span>下一手：${intentText(currentIntent())}</div>
       ${b.prefer && b.prefer.length
-        ? `<div class="prefer">认这些算法：<b>${b.prefer.map(k => CARDS[k] ? CARDS[k].name : k).join(' · ')}</b></div>`
+        ? `<div class="prefer">认这些算法：<b>${b.prefer.map(k => CARDS[k] ? CARDS[k].name : k).join(' · ')}</b>　其余算法 ×0.65</div>`
         : ''}
     </div>`;
 
@@ -987,7 +994,7 @@ function render(){
         onclick="playCard(${i})" title="${c.txt}">
         <div class="ccost">${cardCost(card)}</div>
         <div class="cname">${c.name}${card.up ? ' +' : ''}</div>
-        <div class="cpower">${c.type === 'atk' ? '推进 ' + shown : ''}</div>
+        <div class="cpower">${c.type === 'atk' ? '推进 ' + shown + (good ? '' : ' ↓') : ''}</div>
         <div class="ctext">${cardText(card)}${isAtk && !good ? ' · 不适配' : ''}</div>
       </div>`;
     });
