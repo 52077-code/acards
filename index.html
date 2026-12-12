@@ -22,6 +22,7 @@
   .pill b{color:var(--ink);font-size:15px;font-variant-numeric:tabular-nums}
   .pill .track{width:52px;height:5px;background:#2a1418;border-radius:3px;overflow:hidden}
   .pill .track i{display:block;height:100%;background:linear-gradient(90deg,#c0392b,#f85149);transition:width .3s}
+  .pill .vol{width:58px;height:4px;accent-color:#3fb950;cursor:pointer}
   .pill.shield{border-color:#2a3f56}
   .pill.energy{border-color:#3a3416}
   .pill.clickable{cursor:pointer;transition:.12s}
@@ -55,6 +56,8 @@
     border:1px solid #51272c;border-radius:9px;padding:6px 14px;margin-top:11px;font-size:12.5px;color:#ffb3b8}
   .enemy .intent .ico{font-size:15px;line-height:1}
   .enemy .intent b{color:#ffb3b8}
+  .enemy .prefer{font-size:11px;color:#7fb8e6;margin-top:9px}
+  .enemy .prefer b{color:#a8d4ff}
   .enemy.hit{animation:shake .25s}
   @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
 
@@ -97,6 +100,8 @@
   .card.skill::before{background:#4a90c2}
   .card:hover:not(.dead){transform:translateY(-8px);border-color:var(--acc);box-shadow:0 10px 24px rgba(0,0,0,.55)}
   .card.dead{opacity:.38;cursor:not-allowed}
+  .card.off{filter:grayscale(.45);border-color:#3a3a3a}
+  .card.off .cpower{color:#8b949e}
   .card .cname{font-size:12.5px;font-weight:700;line-height:1.28}
   .card .cpower{font-size:16px;font-weight:800;color:#f0a35e;margin-top:2px;letter-spacing:.3px}
   .card .ctext{font-size:11px;color:#b6c2cf;line-height:1.45;margin-top:5px;flex:1}
@@ -216,10 +221,10 @@ const CARDS = {
   flow:   {name:'网络流',   cost:3, type:'atk', power:100, lv:3, txt:'没有附加'},
 
   /* —— 技能 —— */
-  dap:    {name:'对拍',     cost:1, type:'skill', block:4,  txt:'4 护盾，下一张攻击 ×1.3'},
+  dap:    {name:'对拍',     cost:1, type:'skill', block:6,  txt:'6 护盾，下一张攻击 ×1.3'},
   kakun:  {name:'卡常',     cost:1, type:'skill', txt:'本回合攻击 +8'},
-  sample: {name:'套样例',   cost:1, type:'skill', block:5,  txt:'5 护盾'},
-  guard:  {name:'特判',     cost:2, type:'skill', block:12, txt:'12 护盾'},
+  sample: {name:'套样例',   cost:1, type:'skill', block:8,  txt:'8 护盾'},
+  guard:  {name:'特判',     cost:2, type:'skill', block:18, txt:'18 护盾'},
   cheat:  {name:'骗分',     cost:0, type:'skill', txt:'推进 25，这题少拿 10 分'},
   data:   {name:'造数据',   cost:1, type:'skill', txt:'抽 2 张'},
   sleep:  {name:'小睡',     cost:1, type:'skill', txt:'回复 6 心态'},
@@ -235,15 +240,34 @@ const STARTER = ['brute','brute','brute','prefix','prefix','sample','sample','sl
 
 /* ══════════════════ 题目（敌人） ══════════════════ */
 const ENEMIES = [
-  {id:'A', name:'区间求和',   hp:380,  atk:6,  desc:'n, q ≤ 1e5 · 1s', trait:'稳定', tint:'普通', pattern:['atk','atk','atk']},
-  {id:'B', name:'带负边最短路',hp:430,  atk:7,  desc:'n ≤ 1e5, m ≤ 2e5 · 2s', trait:'会加攻', tint:'普通', pattern:['atk','multi','atk','buff']},
-  {id:'C', name:'计数 DP',    hp:460,  atk:7,  desc:'n ≤ 2000 · 1s', trait:'稳定', tint:'常规', pattern:['atk','atk','buff']},
-  {id:'D', name:'树的直径',   hp:500,  atk:8,  desc:'n ≤ 2e5 · 1s', trait:'高攻', tint:'普通', pattern:['atk','multi','atk','buff']},
-  {id:'E', name:'字符串匹配', hp:550,  atk:8,  desc:'|S| ≤ 1e6 · 1s', trait:'会塞废牌', tint:'普通', pattern:['atk','multi','dump','atk']},
-  {id:'F', name:'最大流',     hp:760,  atk:10,  desc:'n ≤ 500 · 2s', trait:'精英', tint:'精英', pattern:['multi','buff','atk','dump']},
-  {id:'G', name:'区间 DP',    hp:850,  atk:11,  desc:'n ≤ 300 · 1s', trait:'精英', tint:'精英', pattern:['atk','dump','multi','buff']},
-  {id:'H', name:'压轴综合题', hp:980, atk:12, desc:'n ≤ 1e6 · 2s', trait:'Boss', tint:'Boss', pattern:['atk','multi','buff','dump','atk']},
+  /* 普通：10 道，prefer 是这题认的算法，不在里面伤害打折 */
+  {id:'A', name:'区间求和',    tier:'normal', hp:340, atk:6,  prefer:['prefix','bit','seg'],      desc:'n, q ≤ 1e5 · 1s', trait:'稳定', pattern:['atk','atk','atk']},
+  {id:'B', name:'带负边最短路', tier:'normal', hp:370, atk:7,  prefer:['spfa','dij'],              desc:'n ≤ 1e5, m ≤ 2e5 · 2s', trait:'会加攻', pattern:['atk','multi','atk','buff']},
+  {id:'C', name:'计数 DP',      tier:'normal', hp:380, atk:7,  prefer:['dp','bit'],                desc:'n ≤ 2000 · 1s', trait:'稳定', pattern:['atk','atk','buff']},
+  {id:'D', name:'树的直径',     tier:'normal', hp:400, atk:7,  prefer:['dp','seg'],                desc:'n ≤ 2e5 · 1s', trait:'高攻', pattern:['atk','multi','atk','buff']},
+  {id:'E', name:'字符串匹配',   tier:'normal', hp:420, atk:8,  prefer:['kmp','hash'],              desc:'|S| ≤ 1e6 · 1s', trait:'会塞废牌', pattern:['atk','multi','dump','atk']},
+  {id:'F', name:'动态连通性',   tier:'normal', hp:350, atk:6,  prefer:['dsu','bit'],                desc:'n, m ≤ 1e5 · 1s', trait:'稳定', pattern:['atk','atk','multi']},
+  {id:'G', name:'下一个更大元素',tier:'normal',hp:390, atk:7,  prefer:['stack','seg'],              desc:'n ≤ 5e5 · 1s', trait:'高攻', pattern:['atk','buff','atk']},
+  {id:'H', name:'最大化最小值', tier:'normal', hp:400, atk:7,  prefer:['bs','bit'],                desc:'n ≤ 1e5 · 1s', trait:'稳定', pattern:['atk','atk','buff']},
+  {id:'I', name:'区间调度',     tier:'normal', hp:370, atk:6,  prefer:['greedy','bs'],             desc:'n ≤ 2e5 · 1s', trait:'会塞废牌', pattern:['atk','dump','atk']},
+  {id:'J', name:'括号匹配',     tier:'normal', hp:350, atk:6,  prefer:['stack','hash'],            desc:'|S| ≤ 1e6 · 1s', trait:'稳定', pattern:['atk','atk','atk']},
+
+  /* 精英：4 道 */
+  {id:'K', name:'最大流',       tier:'elite',  hp:670, atk:9, prefer:['flow','dij'],              desc:'n ≤ 500 · 2s', trait:'精英', pattern:['multi','buff','atk','dump']},
+  {id:'L', name:'区间 DP',      tier:'elite',  hp:700, atk:9, prefer:['dp','seg'],                desc:'n ≤ 300 · 1s', trait:'精英', pattern:['atk','dump','multi','buff']},
+  {id:'M', name:'后缀自动机',   tier:'elite',  hp:720, atk:10, prefer:['hash','kmp'],              desc:'|S| ≤ 1e6 · 2s', trait:'精英', pattern:['atk','multi','atk','buff']},
+  {id:'N', name:'树上背包',     tier:'elite',  hp:740, atk:10, prefer:['dp','dsu'],                desc:'n ≤ 2e5 · 2s', trait:'精英', pattern:['multi','atk','dump','atk']},
+
+  /* Boss：2 道 */
+  {id:'O', name:'压轴综合题',   tier:'boss',   hp:860,  atk:10, prefer:['seg','flow','dp'],        desc:'n ≤ 1e6 · 2s', trait:'Boss', pattern:['atk','multi','buff','dump','atk']},
+  {id:'P', name:'终极对拍',     tier:'boss',   hp:920, atk:11, prefer:['bit','seg','dp'],         desc:'n ≤ 1e6 · 3s', trait:'Boss', pattern:['multi','atk','buff','multi','dump']},
 ];
+
+const ENEMY_POOL = {
+  normal: ENEMIES.filter(e => e.tier === 'normal'),
+  elite:  ENEMIES.filter(e => e.tier === 'elite'),
+  boss:   ENEMIES.filter(e => e.tier === 'boss'),
+};
 
 /* ══════════════════ 遗物 ══════════════════ */
 const RELICS = {
@@ -315,7 +339,7 @@ function newRun(){
     hand:[], drawPile:[], discardPile:[],
     battle:null, phase:'map', over:false,
     buffs:{}, evade:0, log:[], node:null,
-    pickQueue:null, pendingReward:null, removing:false, showUpg:false, showDeck:false,
+    pickQueue:null, pendingReward:null, removing:false, showUpg:false, showDeck:false, showCodex:false,
     turnStats:{dmg:0}
   };
   log('新的爬塔开始。5 层，最后是压轴综合题。');
@@ -347,19 +371,23 @@ function suite(){ G.phase = 'map'; G.node = null; G.battle = null; }
 
 function enterNode(opt){
   if (G.phase !== 'map') return;
-  const f = G.floor + 1;
   G.node = opt.type;
   if (opt.type === 'fight'){
-    startBattle(f === 1 ? 0 : Math.min(4, 1 + Math.floor(rng() * 4)));
+    startBattle(pickEnemy('normal'));
   } else if (opt.type === 'elite'){
-    startBattle(5);
+    startBattle(pickEnemy('elite'));
   } else if (opt.type === 'boss'){
-    startBattle(7);
+    startBattle(pickEnemy('boss'));
   } else if (opt.type === 'rest'){
     G.phase = 'rest';
     log('营火：可以睡觉回血，或者升级一张牌。');
   }
   render();
+}
+
+function pickEnemy(tier){
+  const pool = ENEMY_POOL[tier] || ENEMY_POOL.normal;
+  return pool[Math.floor(rng() * pool.length)];
 }
 
 function nextFloor(){
@@ -370,12 +398,13 @@ function nextFloor(){
 }
 
 /* ══════════════════ 战斗 ══════════════════ */
-function startBattle(idx){
-  const e = ENEMIES[idx];
-  const boss = e.tint === 'Boss', elite = e.tint === '精英';
+function startBattle(e){
+  if (!e) return;
+  const boss = e.tier === 'boss', elite = e.tier === 'elite';
   G.battle = {
-    idx, name:e.name, desc:e.desc, trait:e.trait,
+    id: e.id, name:e.name, desc:e.desc, trait:e.trait,
     hp:e.hp, maxHp:e.hp, atk:e.atk,
+    prefer: (e.prefer || []).slice(),
     turn:1, boss, elite,
     pattern: e.pattern || ['atk','atk','atk'],
     intentIdx: 0,
@@ -471,6 +500,10 @@ function playCard(i){
     G.buffs.combo = (G.buffs.combo || 0) + 1;
     const comboMult = 1 + Math.min(0.5, (G.buffs.combo - 1) * 0.10);
     p = Math.round(p * comboMult);
+    // 题目适配：不在 prefer 里的算法只发挥一半
+    const prefer = G.battle.prefer || [];
+    const matched = card.id === 'brute' || card.id === 'randc' || !prefer.length || prefer.includes(card.id);
+    if (!matched) p = Math.round(p * 0.65);
     // 暴击
     const crit = rng() < 0.15;
     if (crit) p = Math.round(p * 1.5);
@@ -486,16 +519,17 @@ function playCard(i){
     if (c.aoeBuff){ G.buffs.kakun = (G.buffs.kakun || 0) + c.aoeBuff; extra += `，本回合攻击 +${c.aoeBuff}`; }
     if (c.draw){ drawCards(c.draw); extra += `，抽 ${c.draw} 张`; }
     const tag = (G.buffs.combo > 1 ? ` <span class="c-tle">×${G.buffs.combo} 连</span>` : '')
-              + (crit ? ' <span class="c-wa">暴击</span>' : '');
+              + (crit ? ' <span class="c-wa">暴击</span>' : '')
+              + (matched ? '' : ' <span class="c-dim">不适配</span>');
     log(`<span class="c-ac">${c.name} 推进 ${real}${tag}${extra}。</span>`);
     G.buffs.print = 0;   // 对拍只管下一张
     if (G.battle.hp <= 0) { winBattle(); return; }
   } else {
     if (c.block) G.block += c.block;
     switch (card.id){
-      case 'dap':    G.buffs.print = 1; log('对拍：+4 护盾，下一张攻击 ×1.3。'); break;
-      case 'sample': log('套样例：+5 护盾。'); break;
-      case 'guard':  log('特判：+12 护盾。'); break;
+      case 'dap':    G.buffs.print = 1; log('对拍：+6 护盾，下一张攻击 ×1.3。'); break;
+      case 'sample': log('套样例：+8 护盾。'); break;
+      case 'guard':  log('特判：+18 护盾。'); break;
       case 'wa':     log('<span class="c-dim">把一张 WA 代码扔了。</span>'); break;
       case 'kakun':  G.buffs.kakun = (G.buffs.kakun || 0) + 12; log('卡常：本回合攻击 +12。'); break;
       case 'cheat':  G.battle.hp = Math.max(0, G.battle.hp - 25);
@@ -558,6 +592,76 @@ function showAC(){
     setTimeout(() => { try { d.remove(); } catch (e) {} }, 980);
   }catch(e){}
 }
+
+/* 紧张时刻的 BGM。默认用 Web Audio 现场合成；
+   想放自己的曲子，把 MUSIC_URL 填成音乐文件地址（比如 "music/rain.mp3"）即可。 */
+const MUSIC_URL = '';
+const Bgm = {
+  ctx: null, master: null, nodes: [], playing: false, volume: 0.3, audio: null,
+  init(){
+    if (this.ctx) return true;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return false;
+    try{
+      this.ctx = new AC();
+      this.master = this.ctx.createGain();
+      this.master.gain.value = this.volume;
+      this.master.connect(this.ctx.destination);
+      return true;
+    }catch(e){ return false; }
+  },
+  start(){
+    if (this.playing) return;
+    if (MUSIC_URL){
+      try{
+        if (!this.audio){ this.audio = new Audio(MUSIC_URL); this.audio.loop = true; }
+        this.audio.volume = this.volume;
+        const pr = this.audio.play();
+        if (pr && pr.catch) pr.catch(() => {});
+        this.playing = true;
+      }catch(e){}
+      return;
+    }
+    if (!this.init()) return;
+    try{
+      if (this.ctx.state === 'suspended') this.ctx.resume();
+      const notes = [110, 164.81, 196, 220, 261.63];
+      this.nodes = notes.map((f, i) => {
+        const o = this.ctx.createOscillator();
+        o.type = i % 2 ? 'triangle' : 'sine';
+        o.frequency.value = f;
+        const g = this.ctx.createGain();
+        g.gain.value = i === 0 ? 0.10 : 0.055;
+        o.connect(g); g.connect(this.master);
+        o.start();
+        return {o, g};
+      });
+      this.playing = true;
+    }catch(e){}
+  },
+  stop(){
+    if (this.audio){ try{ this.audio.pause(); }catch(e){} }
+    this.nodes.forEach(n => { try{ n.o.stop(); }catch(e){} });
+    this.nodes = [];
+    this.playing = false;
+  },
+  setVolume(v){
+    this.volume = Math.max(0, Math.min(1, v));
+    if (this.master) this.master.gain.value = this.volume;
+    if (this.audio) this.audio.volume = this.volume;
+  }
+};
+
+function checkBgm(){
+  if (!G) return;
+  if (G.phase === 'battle' && G.hp <= 50 && !Bgm.playing) Bgm.start();
+  else if ((G.hp > 50 || G.phase !== 'battle') && Bgm.playing) Bgm.stop();
+}
+function toggleBgm(){
+  if (Bgm.playing) Bgm.stop(); else Bgm.start();
+  render();
+}
+function setBgmVolume(v){ Bgm.setVolume(Number(v) / 100); }
 
 function endTurn(){
   if (!G.battle) return;
@@ -742,7 +846,7 @@ function loadGame(){
     if (!Array.isArray(G.deck)) G.deck = [];
     if (!Array.isArray(G.relics)) G.relics = G.relic ? [G.relic] : [];
     if (!G.relicGot || typeof G.relicGot !== 'object') G.relicGot = {};
-    G.removing = false; G.showUpg = false; G.showDeck = false;
+    G.removing = false; G.showUpg = false; G.showDeck = false; G.showCodex = false;
     if (G.battle){
       if (!Array.isArray(G.battle.pattern) || !G.battle.pattern.length) G.battle.pattern = ['atk'];
       if (G.battle.intentIdx == null) G.battle.intentIdx = 0;
@@ -777,6 +881,8 @@ function render(){
     <p>每层选一个节点。战斗里每回合 <b>3 点能量</b>、抽 5 张牌，
     攻击牌推进测试点进度，打满题目就 AC。<b>敌人每回合会亮出下一手</b>：攻击扣心态、加攻让之后越来越疼、塞废牌往你牌堆里塞 0 费的 WA 代码。
     <b>护盾</b>每回合清零，所以你要当场决定这回合是抢进度还是先挡。
+    每道题只认特定算法（题面上写着“认这些算法”），用不匹配的牌伤害 ×0.65，暴力枚举和随机化爬山除外。
+    心态掉到 50 以下会自动起一段紧张感音乐，右上角可以暂停和调音量。
     <b>暴力枚举</b>推进低但抽 1 张，<b>贪心</b>给本回合所有攻击 +3，<b>并查集</b>顺手叠盾，
     <b>对拍</b>是 4 盾 + 下一张 ×1.3，<b>特判</b>2 费 12 盾，<b>问队友</b>是 2 费换本场永久 +7，
     <b>骗分</b>立刻推 25 但本题少拿 10 分。
@@ -790,6 +896,12 @@ function render(){
     <span class="pill energy">⚡ <b>${G.energy}</b></span>
     <span class="pill">🏆 <b>${G.score}</b></span>
     <span class="pill clickable" onclick="showDeck()">📚 卡组 <b>${G.deck.length}</b></span>
+    <span class="pill clickable" onclick="showCodex()">📖 图鉴</span>
+    <span class="pill">🎵
+      <button class="ghost" style="padding:1px 7px;font-size:11px" onclick="toggleBgm()">${Bgm.playing ? '⏸' : '▶'}</button>
+      <input class="vol" type="range" min="0" max="100" value="${Math.round(Bgm.volume * 100)}"
+        oninput="setBgmVolume(this.value)">
+    </span>
     ${G.relics && G.relics.length
       ? `<span class="pill">🎒 ${G.relics.map(k => RELICS[k].name).join(' / ')}</span>` : ''}
     <span class="push">
@@ -850,6 +962,9 @@ function render(){
       ${bar(lowHp ? 'ehp crit' : 'ehp', b.hp, b.maxHp, `${b.hp} / ${b.maxHp}`)}
       ${lowHp ? '<div class="omen">⚡ AC 之兆 · 再推一把就到手了</div>' : ''}
       <div class="intent"><span class="ico">${intentIcon()}</span>下一手：${intentText(currentIntent())}</div>
+      ${b.prefer && b.prefer.length
+        ? `<div class="prefer">认这些算法：<b>${b.prefer.map(k => CARDS[k] ? CARDS[k].name : k).join(' · ')}</b></div>`
+        : ''}
     </div>`;
 
     const bl = [];
@@ -863,12 +978,15 @@ function render(){
     G.hand.forEach((card, i) => {
       const c = CARDS[card.id];
       const ok = cardCost(card) <= G.energy;
-      h += `<div class="card ${c.type} ${card.up?'upg':''} ${ok?'':'dead'}"
+      const prefer = b.prefer || [];
+      const good = card.id === 'brute' || card.id === 'randc' || !prefer.length || prefer.includes(card.id);
+      const shown = good ? cardPower(card) : Math.round(cardPower(card) * 0.65);
+      h += `<div class="card ${c.type} ${card.up?'upg':''} ${ok?'':'dead'} ${good?'':'off'}"
         onclick="playCard(${i})" title="${c.txt}">
         <div class="ccost">${cardCost(card)}</div>
         <div class="cname">${c.name}${card.up ? ' +' : ''}</div>
-        <div class="cpower">${c.type === 'atk' ? '推进 ' + cardPower(card) : ''}</div>
-        <div class="ctext">${cardText(card)}</div>
+        <div class="cpower">${c.type === 'atk' ? '推进 ' + shown : ''}</div>
+        <div class="ctext">${cardText(card)}${good ? '' : ' · 不适配'}</div>
       </div>`;
     });
     if (!G.hand.length) h += `<div style="color:var(--dim);font-size:12px;align-self:center">手牌空了，结束回合吧。</div>`;
@@ -884,6 +1002,7 @@ function render(){
   h += `<details class="logwrap"><summary>战斗日志 · ${G.log.length} 条</summary>
     <div class="log">${G.log.map(l => `<div>${l}</div>`).join('')}</div></details>`;
   app.innerHTML = h;
+  checkBgm();
 
   // 三选一弹窗
   if (G.pendingReward && G.pendingReward.kind === 'card'){
@@ -954,6 +1073,36 @@ function render(){
       </div></div>`;
     app.insertAdjacentHTML('beforeend', m);
   }
+
+  // 卡牌图鉴
+  if (G.showCodex){
+    const atks = Object.keys(CARDS).filter(id => CARDS[id].type === 'atk')
+      .sort((a, b) => CARDS[a].cost - CARDS[b].cost || CARDS[b].power - CARDS[a].power);
+    const skills = Object.keys(CARDS).filter(id => CARDS[id].type === 'skill' && !CARDS[id].junk)
+      .sort((a, b) => CARDS[a].cost - CARDS[b].cost || CARDS[a].name.localeCompare(CARDS[b].name));
+    let m = `<div class="modal"><div class="box" style="max-width:820px"><h2>卡牌图鉴</h2>
+      <div class="hint">同回合连续出攻击牌会累加连击：第 2 张 +10%、第 3 张 +20%、最多 +50%。
+      所以低费攻击牌适合连打收尾，高费牌适合起手。题目只认特定算法，不适配的伤害 ×0.55。</div>`;
+    m += `<div style="font-size:12px;color:var(--warn);margin:6px 0 4px">攻击牌</div><div class="cards3">`;
+    atks.forEach(id => {
+      const c = CARDS[id];
+      m += `<div class="pick" style="cursor:default">
+        <div class="nm">${c.name}</div>
+        <div class="ct"><span class="cost">${c.cost} 能量</span> · 推进 ${c.power}${c.rnd ? '（随机）' : ''}<br>${c.txt}</div>
+      </div>`;
+    });
+    m += `</div><div style="font-size:12px;color:var(--blue);margin:12px 0 4px">技能牌</div><div class="cards3">`;
+    skills.forEach(id => {
+      const c = CARDS[id];
+      m += `<div class="pick" style="cursor:default">
+        <div class="nm">${c.name}</div>
+        <div class="ct"><span class="cost">${c.cost} 能量</span><br>${c.txt}</div>
+      </div>`;
+    });
+    m += `</div><div class="row" style="margin-top:12px">
+      <button class="primary" onclick="closeCodex()">关闭</button></div></div></div>`;
+    app.insertAdjacentHTML('beforeend', m);
+  }
 }
 
 function nodeInfo(opt){
@@ -981,6 +1130,8 @@ function surrenderBattle(){
 
 function showDeck(){ G.showDeck = true; render(); }
 function closeDeck(){ G.showDeck = false; render(); }
+function showCodex(){ G.showCodex = true; render(); }
+function closeCodex(){ G.showCodex = false; render(); }
 
 function restart(){
   if (G && !G.over && G.score > 0 && !confirm('这局还没打完，确定重开？')) return;
