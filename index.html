@@ -99,7 +99,7 @@
   .card.dead{opacity:.38;cursor:not-allowed}
   .card .cname{font-size:12.5px;font-weight:700;line-height:1.28}
   .card .cpower{font-size:16px;font-weight:800;color:#f0a35e;margin-top:2px;letter-spacing:.3px}
-  .card .ctext{font-size:10.5px;color:var(--dim);line-height:1.45;margin-top:4px;flex:1}
+  .card .ctext{font-size:11px;color:#b6c2cf;line-height:1.45;margin-top:5px;flex:1}
   .card .ccost{position:absolute;top:6px;right:7px;width:19px;height:19px;border-radius:50%;
     background:#0d3b66;border:1px solid #58a6ff;color:#cfe4ff;font-size:11px;font-weight:700;
     display:flex;align-items:center;justify-content:center}
@@ -193,41 +193,41 @@ if (typeof window !== 'undefined'){
    技能牌：改节奏
 */
 const CARDS = {
-  /* —— 0～1 费：各有各的活法，不是同一个数字 —— */
-  brute:  {name:'暴力枚举', cost:1, type:'atk', power:22, draw:1, lv:4, txt:'推进 22，抽 1 张。牌组越薄越好用。'},
-  prefix: {name:'前缀和',   cost:1, type:'atk', power:34, lv:1, txt:'推进 34。稳定但没有附加。'},
-  greedy: {name:'贪心',     cost:1, type:'atk', power:26, aoeBuff:4, lv:3, txt:'推进 26，本回合所有攻击牌 +4。'},
-  dsu:    {name:'并查集',   cost:1, type:'atk', power:24, block:4, lv:2, txt:'推进 24，获得 4 护盾。'},
-  hash:   {name:'字符串哈希',cost:1,type:'atk', power:24, draw:1, lv:2, txt:'推进 24，抽 1 张。'},
-  stack:  {name:'单调栈',   cost:1, type:'atk', power:31, lv:2, txt:'推进 31。'},
-  pow:    {name:'快速幂',   cost:1, type:'atk', power:30, lv:1, txt:'推进 30。'},
-  randc:  {name:'随机化爬山',cost:1,type:'atk', power:30, rnd:true, lv:3, txt:'推进 18–42 随机。赌狗快乐牌。'},
+  /* —— 1 费攻击：22–34，靠附加效果分家，不靠数字大小 —— */
+  brute:  {name:'暴力枚举', cost:1, type:'atk', power:22, draw:1, lv:4, txt:'抽 1 张'},
+  prefix: {name:'前缀和',   cost:1, type:'atk', power:34, lv:1, txt:'没有附加'},
+  greedy: {name:'贪心',     cost:1, type:'atk', power:26, aoeBuff:3, lv:3, txt:'本回合攻击 +3'},
+  dsu:    {name:'并查集',   cost:1, type:'atk', power:24, block:4, lv:2, txt:'4 护盾'},
+  hash:   {name:'字符串哈希',cost:1,type:'atk', power:24, draw:1, lv:2, txt:'抽 1 张'},
+  stack:  {name:'单调栈',   cost:1, type:'atk', power:31, lv:2, txt:'没有附加'},
+  pow:    {name:'快速幂',   cost:1, type:'atk', power:30, lv:1, txt:'没有附加'},
+  randc:  {name:'随机化爬山',cost:1,type:'atk', power:30, rnd:true, lv:3, txt:'18–42 随机'},
 
   /* —— 2 费 —— */
-  bit:    {name:'树状数组', cost:2, type:'atk', power:56, lv:2, txt:'推进 56。'},
-  dij:    {name:'Dijkstra', cost:2, type:'atk', power:62, lv:2, txt:'推进 62。'},
-  spfa:   {name:'SPFA',     cost:2, type:'atk', power:54, lv:2, txt:'推进 54。'},
-  bs:     {name:'二分答案', cost:2, type:'atk', power:58, lv:2, txt:'推进 58。'},
-  kmp:    {name:'KMP',      cost:2, type:'atk', power:60, lv:2, txt:'推进 60。'},
-  dp:     {name:'动态规划', cost:2, type:'atk', power:54, lv:3, txt:'推进 54。'},
+  bit:    {name:'树状数组', cost:2, type:'atk', power:56, lv:2, txt:'没有附加'},
+  dij:    {name:'Dijkstra', cost:2, type:'atk', power:62, lv:2, txt:'没有附加'},
+  spfa:   {name:'SPFA',     cost:2, type:'atk', power:54, lv:2, txt:'没有附加'},
+  bs:     {name:'二分答案', cost:2, type:'atk', power:58, lv:2, txt:'没有附加'},
+  kmp:    {name:'KMP',      cost:2, type:'atk', power:60, lv:2, txt:'没有附加'},
+  dp:     {name:'动态规划', cost:2, type:'atk', power:54, lv:3, txt:'没有附加'},
 
   /* —— 3 费 —— */
-  seg:    {name:'线段树',   cost:3, type:'atk', power:96, lv:2, txt:'推进 96。三费一发大的。'},
-  flow:   {name:'网络流',   cost:3, type:'atk', power:100, lv:3, txt:'推进 100。'},
+  seg:    {name:'线段树',   cost:3, type:'atk', power:96, lv:2, txt:'三费一发大的'},
+  flow:   {name:'网络流',   cost:3, type:'atk', power:100, lv:3, txt:'没有附加'},
 
   /* —— 技能 —— */
-  dap:    {name:'对拍',     cost:1, type:'skill', block:4,  txt:'获得 4 护盾，本回合下一张攻击牌 ×1.5。'},
-  kakun:  {name:'卡常',     cost:1, type:'skill', txt:'本回合所有攻击牌威力 +12。'},
-  sample: {name:'套样例',   cost:1, type:'skill', block:5,  txt:'获得 5 护盾。'},
-  guard:  {name:'特判',     cost:2, type:'skill', block:12, txt:'获得 12 护盾。'},
-  cheat:  {name:'骗分',     cost:0, type:'skill', txt:'立刻推进 25，但本题最终得分 −10。'},
-  data:   {name:'造数据',   cost:1, type:'skill', txt:'抽 2 张牌。'},
-  sleep:  {name:'小睡',     cost:1, type:'skill', txt:'回复 8 心态。'},
-  coffee: {name:'咖啡',     cost:0, type:'skill', txt:'本回合 +1 能量。'},
-  readp:  {name:'读题',     cost:0, type:'skill', txt:'抽 1 张牌。'},
-  ask:    {name:'问队友',   cost:1, type:'skill', txt:'获得 2 层灵感：本场战斗攻击牌永久 +8。'},
-  rewrite:{name:'重写',     cost:1, type:'skill', txt:'弃掉手牌，抽 3 张。'},
-  wa:     {name:'WA 代码',  cost:0, type:'skill', junk:true, txt:'被塞进来的废题解，扔了算完。'},
+  dap:    {name:'对拍',     cost:1, type:'skill', block:4,  txt:'4 护盾，下一张攻击 ×1.3'},
+  kakun:  {name:'卡常',     cost:1, type:'skill', txt:'本回合攻击 +8'},
+  sample: {name:'套样例',   cost:1, type:'skill', block:5,  txt:'5 护盾'},
+  guard:  {name:'特判',     cost:2, type:'skill', block:12, txt:'12 护盾'},
+  cheat:  {name:'骗分',     cost:0, type:'skill', txt:'推进 25，这题少拿 10 分'},
+  data:   {name:'造数据',   cost:1, type:'skill', txt:'抽 2 张'},
+  sleep:  {name:'小睡',     cost:1, type:'skill', txt:'回复 6 心态'},
+  coffee: {name:'咖啡',     cost:0, type:'skill', txt:'+1 能量，−3 心态'},
+  readp:  {name:'读题',     cost:0, type:'skill', block:3, txt:'抽 1 张，3 护盾'},
+  ask:    {name:'问队友',   cost:2, type:'skill', txt:'本场战斗攻击永久 +7'},
+  rewrite:{name:'重写',     cost:0, type:'skill', txt:'弃光手牌，抽 3 张'},
+  wa:     {name:'WA 代码',  cost:0, type:'skill', junk:true, txt:'废牌，扔了算完'},
 };
 
 /* 初始牌组 */
@@ -235,14 +235,14 @@ const STARTER = ['brute','brute','brute','prefix','prefix','sample','sample','sl
 
 /* ══════════════════ 题目（敌人） ══════════════════ */
 const ENEMIES = [
-  {id:'A', name:'区间求和',   hp:450,  atk:6,  desc:'n, q ≤ 1e5 · 1s', trait:'稳定', tint:'普通', pattern:['atk','atk','atk']},
-  {id:'B', name:'带负边最短路',hp:500,  atk:7,  desc:'n ≤ 1e5, m ≤ 2e5 · 2s', trait:'会加攻', tint:'普通', pattern:['atk','multi','atk','buff']},
-  {id:'C', name:'计数 DP',    hp:540,  atk:7,  desc:'n ≤ 2000 · 1s', trait:'稳定', tint:'常规', pattern:['atk','atk','buff']},
-  {id:'D', name:'树的直径',   hp:590,  atk:8,  desc:'n ≤ 2e5 · 1s', trait:'高攻', tint:'普通', pattern:['atk','multi','atk','buff']},
-  {id:'E', name:'字符串匹配', hp:650,  atk:8,  desc:'|S| ≤ 1e6 · 1s', trait:'会塞废牌', tint:'普通', pattern:['atk','multi','dump','atk']},
-  {id:'F', name:'最大流',     hp:890,  atk:10,  desc:'n ≤ 500 · 2s', trait:'精英', tint:'精英', pattern:['multi','buff','atk','dump']},
-  {id:'G', name:'区间 DP',    hp:1000,  atk:11,  desc:'n ≤ 300 · 1s', trait:'精英', tint:'精英', pattern:['atk','dump','multi','buff']},
-  {id:'H', name:'压轴综合题', hp:1150, atk:12, desc:'n ≤ 1e6 · 2s', trait:'Boss', tint:'Boss', pattern:['atk','multi','buff','dump','atk']},
+  {id:'A', name:'区间求和',   hp:380,  atk:6,  desc:'n, q ≤ 1e5 · 1s', trait:'稳定', tint:'普通', pattern:['atk','atk','atk']},
+  {id:'B', name:'带负边最短路',hp:430,  atk:7,  desc:'n ≤ 1e5, m ≤ 2e5 · 2s', trait:'会加攻', tint:'普通', pattern:['atk','multi','atk','buff']},
+  {id:'C', name:'计数 DP',    hp:460,  atk:7,  desc:'n ≤ 2000 · 1s', trait:'稳定', tint:'常规', pattern:['atk','atk','buff']},
+  {id:'D', name:'树的直径',   hp:500,  atk:8,  desc:'n ≤ 2e5 · 1s', trait:'高攻', tint:'普通', pattern:['atk','multi','atk','buff']},
+  {id:'E', name:'字符串匹配', hp:550,  atk:8,  desc:'|S| ≤ 1e6 · 1s', trait:'会塞废牌', tint:'普通', pattern:['atk','multi','dump','atk']},
+  {id:'F', name:'最大流',     hp:760,  atk:10,  desc:'n ≤ 500 · 2s', trait:'精英', tint:'精英', pattern:['multi','buff','atk','dump']},
+  {id:'G', name:'区间 DP',    hp:850,  atk:11,  desc:'n ≤ 300 · 1s', trait:'精英', tint:'精英', pattern:['atk','dump','multi','buff']},
+  {id:'H', name:'压轴综合题', hp:980, atk:12, desc:'n ≤ 1e6 · 2s', trait:'Boss', tint:'Boss', pattern:['atk','multi','buff','dump','atk']},
 ];
 
 /* ══════════════════ 遗物 ══════════════════ */
@@ -334,16 +334,12 @@ function cardPower(card){
   if (card.up) p = Math.round(p * 1.35);
   if (hasRelic('ide')) p += 8;
   p += (G.buffs.inspire || 0);
-  if (G.buffs.print) p = Math.round(p * 1.5);
+  if (G.buffs.print) p = Math.round(p * 1.3);
   p += (G.buffs.kakun || 0);
   return p;
 }
 function cardText(card){
-  const c = CARDS[card.id];
-  if (c.type === 'atk'){
-    return `推进 ${cardPower(card)}。`;
-  }
-  return c.txt;
+  return CARDS[card.id].txt || '';
 }
 
 /* ══════════════════ 地图 ══════════════════ */
@@ -469,7 +465,7 @@ function playCard(i){
     if (c.rnd){
       p = 18 + Math.floor(rng() * 25) + (G.buffs.inspire || 0) + (G.buffs.kakun || 0)
           + (hasRelic('ide') ? 8 : 0);
-      if (G.buffs.print) p = Math.round(p * 1.5);
+      if (G.buffs.print) p = Math.round(p * 1.3);
     }
     // 连击：本回合第几张攻击牌，越连越狠（最多 +50%）
     G.buffs.combo = (G.buffs.combo || 0) + 1;
@@ -497,7 +493,7 @@ function playCard(i){
   } else {
     if (c.block) G.block += c.block;
     switch (card.id){
-      case 'dap':    G.buffs.print = 1; log('对拍：+4 护盾，本回合下一张攻击牌 ×1.5。'); break;
+      case 'dap':    G.buffs.print = 1; log('对拍：+4 护盾，下一张攻击 ×1.3。'); break;
       case 'sample': log('套样例：+5 护盾。'); break;
       case 'guard':  log('特判：+12 护盾。'); break;
       case 'wa':     log('<span class="c-dim">把一张 WA 代码扔了。</span>'); break;
@@ -507,11 +503,11 @@ function playCard(i){
                      log('<span class="c-wa">骗分：推进 25，但本题最终得分 −10。</span>');
                      if (G.battle.hp <= 0) { winBattle(); return; } break;
       case 'data':   drawCards(2); log('造数据：抽 2 张。'); break;
-      case 'sleep':  G.hp = Math.min(G.maxHp, G.hp + 8); log('小睡：回复 8 心态。'); break;
-      case 'coffee': G.energy += 1; log('咖啡：本回合 +1 能量。'); break;
+      case 'sleep':  G.hp = Math.min(G.maxHp, G.hp + 6); log('小睡：回复 6 心态。'); break;
+      case 'coffee': G.energy += 1; G.hp = Math.max(1, G.hp - 3); log('咖啡：+1 能量，心态 −3。'); break;
       case 'readp':  drawCards(1); log('读题：抽 1 张。'); break;
-      case 'ask':    G.buffs.inspire = (G.buffs.inspire || 0) + 8;
-                     log('问队友：本场战斗攻击牌 +8。'); break;
+      case 'ask':    G.buffs.inspire = (G.buffs.inspire || 0) + 7;
+                     log('问队友：本场战斗攻击牌 +7。'); break;
       case 'rewrite':G.discardPile.push(...G.hand); G.hand = [];
                      drawCards(3); log('重写：弃光手牌，抽 3 张。'); break;
     }
@@ -781,8 +777,9 @@ function render(){
     <p>每层选一个节点。战斗里每回合 <b>3 点能量</b>、抽 5 张牌，
     攻击牌推进测试点进度，打满题目就 AC。<b>敌人每回合会亮出下一手</b>：攻击扣心态、加攻让之后越来越疼、塞废牌往你牌堆里塞 0 费的 WA 代码。
     <b>护盾</b>每回合清零，所以你要当场决定这回合是抢进度还是先挡。
-    <b>暴力枚举</b>推进低但抽 1 张，<b>贪心</b>给本回合全体 +4，<b>并查集</b>顺手叠盾，
-    <b>对拍</b>是 4 盾 + 下一张 ×1.5，<b>特判</b>2 费 12 盾，<b>骗分</b>立刻推 25 但本题少拿 10 分。
+    <b>暴力枚举</b>推进低但抽 1 张，<b>贪心</b>给本回合所有攻击 +3，<b>并查集</b>顺手叠盾，
+    <b>对拍</b>是 4 盾 + 下一张 ×1.3，<b>特判</b>2 费 12 盾，<b>问队友</b>是 2 费换本场永久 +7，
+    <b>骗分</b>立刻推 25 但本题少拿 10 分。
     战胜后三选一加牌，营火可以睡一觉或者升级一张牌。</p>
   </details>`;
 
