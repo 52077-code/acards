@@ -698,11 +698,65 @@ function showAC(){
   }catch(e){}
 }
 
-/* 紧张时刻的 BGM：默认播放 music/rain.m4a（《雨爱》现场混音，见 B 站 BV1sZZEBzE6E）。
-   想换成别的曲子，把 MUSIC_URL 改成对应文件地址即可；留空则退回 Web Audio 合成。 */
+/* 紧张时刻的 BGM：music/rain.m4a（《雨爱》现场混音，来源 B 站 BV1sZZEBzE6E）。
+   整首音频用 fetch 一次性取到内存转成 blob 再播，避免边下边播的卡顿；
+   残血触发时直接切到高潮段（MUSIC_START 秒），到曲尾再绕回高潮循环。
+   想换曲子改 MUSIC_URL 即可；留空则退回 Web Audio 合成的低频和弦。 */
 const MUSIC_URL = 'music/rain.m4a';
+const MUSIC_START = 48;   // “雨的声音 在耳畔回响”这句大约从 0:48 起
 const Bgm = {
-  ctx: null, master: null, nodes: [], playing: false, volume: 0.3, audio: null,
+  ctx: null, master: null, nodes: [], playing: false, volume: 0.3,
+  audio: null, loading: null, loaded: false,
+
+  /* 整首取到内存：blob 播放不走网络流，不会再断断续续 */
+  preload(){
+    if (this.loaded) return Promise.resolve();
+    if (this.loading) return this.loading;
+    if (!MUSIC_URL || typeof Audio === 'undefined') return Promise.resolve();
+    if (typeof fetch !== 'function') { this.fallbackDirect(); return Promise.resolve(); }
+    this.loading = fetch(MUSIC_URL).then(r => {
+      if (!r.ok) throw new Error('bgm http ' + r.status);
+      return r.blob();
+    }).then(blob => {
+      const a = new Audio();
+      a.preload = 'auto';
+      a.src = URL.createObjectURL(blob);
+      this.bindAudio(a);
+      this.loaded = true;
+      if (this.playing) this.playAudio();
+    }).catch(() => {
+      this.loading = null;
+      this.fallbackDirect();     // 比如本地 file:// 打开时 fetch 被拦，退回直连播放
+    });
+    return this.loading;
+  },
+  /* 直连 <audio src>，本地 file:// 也能响 */
+  fallbackDirect(){
+    if (this.audio || typeof Audio === 'undefined') return;
+    const a = new Audio();
+    a.preload = 'auto';
+    a.src = MUSIC_URL;
+    this.bindAudio(a);
+    this.loaded = true;
+    if (this.playing) this.playAudio();
+  },
+  bindAudio(a){
+    a.addEventListener('ended', () => {
+      if (!this.playing) return;
+      try { a.currentTime = MUSIC_START; a.play().catch(() => {}); } catch (e) {}
+    });
+    this.audio = a;
+  },
+  playAudio(){
+    const a = this.audio;
+    if (!a) return;
+    a.volume = this.volume;
+    if (a.currentTime < MUSIC_START) a.currentTime = MUSIC_START;
+    try {
+      const pr = a.play();
+      if (pr && pr.catch) pr.catch(() => { this.playing = false; });
+    } catch (e) { this.playing = false; }
+  },
   init(){
     if (this.ctx) return true;
     const AC = window.AudioContext || window.webkitAudioContext;
@@ -717,17 +771,13 @@ const Bgm = {
   },
   start(){
     if (this.playing) return;
+    this.playing = true;
     if (MUSIC_URL){
-      try{
-        if (!this.audio){ this.audio = new Audio(MUSIC_URL); this.audio.loop = true; }
-        this.audio.volume = this.volume;
-        const pr = this.audio.play();
-        if (pr && pr.catch) pr.catch(() => {});
-        this.playing = true;
-      }catch(e){}
+      if (this.loaded) this.playAudio();
+      else this.preload();
       return;
     }
-    if (!this.init()) return;
+    if (!this.init()){ this.playing = false; return; }
     try{
       if (this.ctx.state === 'suspended') this.ctx.resume();
       const notes = [110, 164.81, 196, 220, 261.63];
@@ -741,8 +791,7 @@ const Bgm = {
         o.start();
         return {o, g};
       });
-      this.playing = true;
-    }catch(e){}
+    }catch(e){ this.playing = false; }
   },
   stop(){
     if (this.audio){ try{ this.audio.pause(); }catch(e){} }
@@ -1267,6 +1316,7 @@ function restart(){
 loadMeta();
 if (!loadGame()){ newRun(); saveGame(); }
 render();
+Bgm.preload();   // 提前把《雨爱》整首拉到内存，残血触发时直接开唱
 </script>
 </body>
 </html>
