@@ -698,9 +698,9 @@ function showAC(){
   }catch(e){}
 }
 
-/* 紧张时刻的 BGM。默认用 Web Audio 现场合成；
-   想放自己的曲子，把 MUSIC_URL 填成音乐文件地址（比如 "music/rain.mp3"）即可。 */
-const MUSIC_URL = '';
+/* 紧张时刻的 BGM：默认播放 music/rain.m4a（《雨爱》现场混音，见 B 站 BV1sZZEBzE6E）。
+   想换成别的曲子，把 MUSIC_URL 改成对应文件地址即可；留空则退回 Web Audio 合成。 */
+const MUSIC_URL = 'music/rain.m4a';
 const Bgm = {
   ctx: null, master: null, nodes: [], playing: false, volume: 0.3, audio: null,
   init(){
