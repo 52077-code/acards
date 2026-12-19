@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>AC！从爆零到 Au · v7</title>
+<title>AC！从爆零到 Au · v8</title>
 <style>
   :root{
     --bg:#0b0e13; --panel:#141920; --line:#222b36; --ink:#e6edf3;
@@ -241,26 +241,26 @@ const STARTER = ['brute','brute','brute','prefix','prefix','sample','sample','sl
 /* ══════════════════ 题目（敌人） ══════════════════ */
 const ENEMIES = [
   /* 普通：10 道，prefer 是这题认的算法，不在里面伤害打折 */
-  {id:'A', name:'区间求和',    tier:'normal', hp:300, atk:6,  prefer:['prefix','bit','seg'],      desc:'n, q ≤ 1e5 · 1s', trait:'稳定', pattern:['atk','atk','atk']},
-  {id:'B', name:'带负边最短路', tier:'normal', hp:330, atk:7,  prefer:['spfa','dij'],              desc:'n ≤ 1e5, m ≤ 2e5 · 2s', trait:'会加攻', pattern:['atk','multi','atk','buff']},
-  {id:'C', name:'计数 DP',      tier:'normal', hp:340, atk:7,  prefer:['dp','bit'],                desc:'n ≤ 2000 · 1s', trait:'稳定', pattern:['atk','atk','buff']},
-  {id:'D', name:'树的直径',     tier:'normal', hp:350, atk:7,  prefer:['dp','seg'],                desc:'n ≤ 2e5 · 1s', trait:'高攻', pattern:['atk','multi','atk','buff']},
-  {id:'E', name:'字符串匹配',   tier:'normal', hp:370, atk:8,  prefer:['kmp','hash'],              desc:'|S| ≤ 1e6 · 1s', trait:'会塞废牌', pattern:['atk','multi','dump','atk']},
-  {id:'F', name:'动态连通性',   tier:'normal', hp:310, atk:6,  prefer:['dsu','bit'],                desc:'n, m ≤ 1e5 · 1s', trait:'稳定', pattern:['atk','atk','multi']},
-  {id:'G', name:'下一个更大元素',tier:'normal',hp:340, atk:7,  prefer:['stack','seg'],              desc:'n ≤ 5e5 · 1s', trait:'高攻', pattern:['atk','buff','atk']},
-  {id:'H', name:'最大化最小值', tier:'normal', hp:350, atk:7,  prefer:['bs','bit'],                desc:'n ≤ 1e5 · 1s', trait:'稳定', pattern:['atk','atk','buff']},
-  {id:'I', name:'区间调度',     tier:'normal', hp:330, atk:6,  prefer:['greedy','bs'],             desc:'n ≤ 2e5 · 1s', trait:'会塞废牌', pattern:['atk','dump','atk']},
-  {id:'J', name:'括号匹配',     tier:'normal', hp:310, atk:6,  prefer:['stack','hash'],            desc:'|S| ≤ 1e6 · 1s', trait:'稳定', pattern:['atk','atk','atk']},
+  {id:'A', name:'区间求和',    tier:'normal', hp:310, atk:4,  prefer:['prefix','bit','seg'],      desc:'n, q ≤ 1e5 · 1s', trait:'稳定', pattern:['atk','atk','atk']},
+  {id:'B', name:'带负边最短路', tier:'normal', hp:330, atk:5,  prefer:['spfa','dij'],              desc:'n ≤ 1e5, m ≤ 2e5 · 2s', trait:'会加攻', pattern:['atk','multi','atk','buff']},
+  {id:'C', name:'计数 DP',      tier:'normal', hp:340, atk:5,  prefer:['dp','bit'],                desc:'n ≤ 2000 · 1s', trait:'稳定', pattern:['atk','atk','buff']},
+  {id:'D', name:'树的直径',     tier:'normal', hp:350, atk:5,  prefer:['dp','seg'],                desc:'n ≤ 2e5 · 1s', trait:'高攻', pattern:['atk','multi','atk','buff']},
+  {id:'E', name:'字符串匹配',   tier:'normal', hp:360, atk:6,  prefer:['kmp','hash'],              desc:'|S| ≤ 1e6 · 1s', trait:'会塞废牌', pattern:['atk','multi','dump','atk']},
+  {id:'F', name:'动态连通性',   tier:'normal', hp:320, atk:4,  prefer:['dsu','bit'],                desc:'n, m ≤ 1e5 · 1s', trait:'稳定', pattern:['atk','atk','multi']},
+  {id:'G', name:'下一个更大元素',tier:'normal',hp:340, atk:5,  prefer:['stack','seg'],              desc:'n ≤ 5e5 · 1s', trait:'高攻', pattern:['atk','buff','atk']},
+  {id:'H', name:'最大化最小值', tier:'normal', hp:350, atk:5,  prefer:['bs','bit'],                desc:'n ≤ 1e5 · 1s', trait:'稳定', pattern:['atk','atk','buff']},
+  {id:'I', name:'区间调度',     tier:'normal', hp:330, atk:4,  prefer:['greedy','bs'],             desc:'n ≤ 2e5 · 1s', trait:'会塞废牌', pattern:['atk','dump','atk']},
+  {id:'J', name:'括号匹配',     tier:'normal', hp:320, atk:4,  prefer:['stack','hash'],            desc:'|S| ≤ 1e6 · 1s', trait:'稳定', pattern:['atk','atk','atk']},
 
   /* 精英：4 道 */
-  {id:'K', name:'最大流',       tier:'elite',  hp:600, atk:9, prefer:['flow','dij'],              desc:'n ≤ 500 · 2s', trait:'精英', pattern:['multi','buff','atk','dump']},
-  {id:'L', name:'区间 DP',      tier:'elite',  hp:620, atk:9, prefer:['dp','seg'],                desc:'n ≤ 300 · 1s', trait:'精英', pattern:['atk','dump','multi','buff']},
-  {id:'M', name:'后缀自动机',   tier:'elite',  hp:640, atk:10, prefer:['hash','kmp'],              desc:'|S| ≤ 1e6 · 2s', trait:'精英', pattern:['atk','multi','atk','buff']},
-  {id:'N', name:'树上背包',     tier:'elite',  hp:660, atk:10, prefer:['dp','dsu'],                desc:'n ≤ 2e5 · 2s', trait:'精英', pattern:['multi','atk','dump','atk']},
+  {id:'K', name:'最大流',       tier:'elite',  hp:590, atk:7, prefer:['flow','dij'],              desc:'n ≤ 500 · 2s', trait:'精英', pattern:['multi','buff','atk','dump']},
+  {id:'L', name:'区间 DP',      tier:'elite',  hp:610, atk:7, prefer:['dp','seg'],                desc:'n ≤ 300 · 1s', trait:'精英', pattern:['atk','dump','multi','buff']},
+  {id:'M', name:'后缀自动机',   tier:'elite',  hp:640, atk:8, prefer:['hash','kmp'],              desc:'|S| ≤ 1e6 · 2s', trait:'精英', pattern:['atk','multi','atk','buff']},
+  {id:'N', name:'树上背包',     tier:'elite',  hp:650, atk:8, prefer:['dp','dsu'],                desc:'n ≤ 2e5 · 2s', trait:'精英', pattern:['multi','atk','dump','atk']},
 
   /* Boss：2 道 */
-  {id:'O', name:'压轴综合题',   tier:'boss',   hp:700,  atk:10, prefer:['seg','flow','dp'],        desc:'n ≤ 1e6 · 2s', trait:'Boss', pattern:['atk','multi','buff','dump','atk']},
-  {id:'P', name:'终极对拍',     tier:'boss',   hp:760, atk:11, prefer:['bit','seg','dp'],         desc:'n ≤ 1e6 · 3s', trait:'Boss', pattern:['multi','atk','buff','multi','dump']},
+  {id:'O', name:'压轴综合题',   tier:'boss',   hp:690,  atk:8, prefer:['seg','flow','dp'],        desc:'n ≤ 1e6 · 2s', trait:'Boss', pattern:['atk','multi','buff','dump','atk']},
+  {id:'P', name:'终极对拍',     tier:'boss',   hp:750, atk:9, prefer:['bit','seg','dp'],         desc:'n ≤ 1e6 · 3s', trait:'Boss', pattern:['multi','atk','buff','multi','dump']},
 ];
 
 const ENEMY_POOL = {
@@ -292,8 +292,8 @@ function mulberry32(a){
   return fn;
 }
 
-const SAVE_KEY = 'ac_save_v7';
-const META_KEY = 'ac_meta_v7';
+const SAVE_KEY = 'ac_save_v8';
+const META_KEY = 'ac_meta_v8';
 let G = null, rng = null;
 let meta = {runs:0, best:0, bestRank:'', exp:0, ach:{}};
 
@@ -314,20 +314,55 @@ function shuffle(a){
 }
 function pick(arr){ return arr[Math.floor(rng() * arr.length)]; }
 
-/* ══════════════════ 赛季 ══════════════════ */
-const STAGES = [
-  {name:'CSP-S 复赛', line:250, desc:'入门赛，先活下来'},
-  {name:'NOIP',       line:300, desc:'提高组，开始拼细节'},
-  {name:'省选',       line:320, desc:'省队选拔，硬仗'},
-  {name:'NOI',        line:350, desc:'决赛，最后一搏'},
+/* ══════════════════ 竞赛（每场独立结算，奖项当资格，分数不延续） ══════════════════ */
+const COMPETITIONS = [
+  { id:'csps', name:'CSP-S 复赛', problems:4, medals:[
+      {name:'一等奖', min:250},{name:'二等奖', min:150},{name:'三等奖', min:50}
+    ], unlock:200, brief:'普及转提高，先活下来' },
+  { id:'apio', name:'APIO', problems:3, branch:true, medals:[
+      {name:'金牌', min:250},{name:'银牌', min:180},{name:'铜牌', min:100}
+    ], unlock:0, brief:'亚太交流赛，支线，不卡晋级' },
+  { id:'noip', name:'NOIP', problems:4, medals:[
+      {name:'一等奖', min:280},{name:'二等奖', min:180},{name:'三等奖', min:80}
+    ], unlock:250, brief:'提高组，拼细节' },
+  { id:'province', name:'省选', problems:4, medals:[
+      {name:'进省队', min:300}
+    ], unlock:300, brief:'省队选拔，硬仗' },
+  { id:'noi', name:'NOI', problems:6, medals:[
+      {name:'金牌（进集训队）', min:500},{name:'银牌', min:350},{name:'铜牌', min:200}
+    ], unlock:450, brief:'全国决赛' },
+  { id:'ioi', name:'IOI', problems:6, medals:[
+      {name:'国际金牌', min:520},{name:'国际银牌', min:380},{name:'国际铜牌', min:240}
+    ], unlock:9999, brief:'国家队，终极目标' },
 ];
 
-function stageMap(no){
-  return [
-    [{type:'fight'}, {type:'fight'}],
-    no === 0 ? [{type:'fight'}, {type:'rest'}] : [{type:'elite'}, {type:'rest'}],
-    [{type:'boss'}],
-  ];
+function comp(id){ return COMPETITIONS.find(c => c.id === id); }
+function pickMedal(c, score){
+  const list = [...c.medals].sort((a, b) => b.min - a.min);
+  const m = list.find(m => score >= m.min);
+  return m ? m.name : '未获奖';
+}
+
+/* 生成一场比赛里的第 i 题（0 起），按比赛难度和题序缩放，每题固定 100 分 */
+function makeProblem(i){
+  const c = comp(G.compId);
+  const mainIdx = ['csps','noip','province','noi','ioi'].indexOf(G.compId);
+  const difficulty = c.branch ? 0.7 : 1 + mainIdx * 0.15;
+  const seqMult = 1 + i * 0.10;
+  const last = i === c.problems - 1;
+  const pool = last ? ENEMY_POOL.boss
+             : (mainIdx >= 2 || c.branch ? ENEMY_POOL.elite : ENEMY_POOL.normal);
+  const e = pick(pool);
+  const hp = Math.round(e.hp * difficulty * seqMult / 10) * 10;
+  const atk = Math.max(3, Math.round(e.atk * difficulty));
+  return {
+    id: e.id, name: e.name, desc: e.desc, trait: e.trait,
+    hp, maxHp: hp, atk,
+    prefer: e.prefer.slice(),
+    pattern: e.pattern.slice(),
+    tier: last ? 'boss' : (mainIdx >= 2 || c.branch ? 'elite' : 'normal'),
+    seq: i
+  };
 }
 
 /* ══════════════════ 开局 ══════════════════ */
@@ -335,25 +370,23 @@ function newRun(){
   const seed = Math.floor(Math.random() * 1e9);
   rng = mulberry32(seed);
 
-  const stage = 0;
-  const map = stageMap(stage);
-
   G = {
-    v:'v7', seed, stage, floor:0, map,
-    hp:150, maxHp:150, score:0, stageScore:0,
-    stageName: STAGES[0].name, stageLine: STAGES[0].line,
+    v:'v8', seed,
+    hp:150, maxHp:150, score:0,
     energy:3, maxEnergy:3,
     relics: [], relicGot: {},
     deck: STARTER.map(id => makeCard(id)),
     hand:[], drawPile:[], discardPile:[],
     battle:null, phase:'map', over:false,
-    buffs:{}, evade:0, log:[], node:null,
+    buffs:{}, log:[], node:null,
+    compId:null, compName:'', problemsTotal:0, problemIdx:0, compScore:0,
+    solved:[], doneComps:[], queue:['csps'], nextComp:null, apioDone:false,
     pickQueue:null, pendingReward:null, removing:false, showUpg:false, showDeck:false, showCodex:false,
     turnStats:{dmg:0}
   };
-  log('赛季开始：' + STAGES[0].name + '，晋级线 ' + STAGES[0].line + ' 分。');
+  log('从 CSP-S 复赛起步，一路打向 IOI。每场比赛独立结算，拿奖才能晋级。');
   log('初始卡组 10 张：暴力、前缀和、小睡、读题、咖啡、贪心。');
-  suite();
+  startNext();
 }
 
 function makeCard(id, up){
@@ -375,67 +408,101 @@ function cardText(card){
   return CARDS[card.id].txt || '';
 }
 
-/* ══════════════════ 地图 ══════════════════ */
-function suite(){ G.phase = 'map'; G.node = null; G.battle = null; }
-
-function enterNode(opt){
-  if (G.phase !== 'map') return;
-  G.node = opt.type;
-  if (opt.type === 'fight'){
-    startBattle(pickEnemy('normal'));
-  } else if (opt.type === 'elite'){
-    startBattle(pickEnemy('elite'));
-  } else if (opt.type === 'boss'){
-    startBattle(pickEnemy('boss'));
-  } else if (opt.type === 'rest'){
-    G.phase = 'rest';
-    log('营火：可以睡觉回血，或者升级一张牌。');
-  }
-  render();
-}
-
-function pickEnemy(tier){
-  const pool = ENEMY_POOL[tier] || ENEMY_POOL.normal;
-  return pool[Math.floor(rng() * pool.length)];
-}
-
-function nextFloor(){
-  maybeRelic();
-  G.floor += 1;
-  if (G.floor >= 3){ stageClear(); return; }
-  suite();
-}
-
-/* 一站结束：对线，够了进下一站，不够就止步 */
-function stageClear(){
-  const st = STAGES[G.stage];
-  const passed = G.stageScore >= st.line;
-  log(`=== ${st.name} 结算：${G.stageScore} / 线 ${st.line} —— ${passed ? '晋级' : '止步'} ===`);
-
-  if (!passed){ finishRun(false, 'line'); return; }
-  if (G.stage >= STAGES.length - 1){ finishRun(true, 'champion'); return; }
-
-  G.stage += 1;
-  G.stageScore = 0;
-  G.floor = 0;
-  G.map = stageMap(G.stage);
-  G.stageName = STAGES[G.stage].name;
-  G.stageLine = STAGES[G.stage].line;
-  G.hp = Math.min(G.maxHp, G.hp + 55);
-  G.phase = 'map';
+/* ══════════════════ 比赛流程 ══════════════════ */
+function startNext(){
+  if (!G.queue.length){ finishRun(true, 'champion'); return; }
+  G.nextComp = G.queue.shift();
+  G.phase = 'intermission';
   G.node = null;
   G.battle = null;
-  log(`晋级 ${G.stageName}，心态 +55。这一站的线是 ${G.stageLine} 分。`);
   render();
+}
+
+function continueComp(){
+  const id = G.nextComp;
+  G.nextComp = null;
+  startCompetition(id);
+}
+
+function startCompetition(id){
+  const c = comp(id);
+  G.compId = id;
+  G.compName = c.name;
+  G.problemsTotal = c.problems;
+  G.problemIdx = 0;
+  G.compScore = 0;
+  G.solved = new Array(c.problems);   // 稀疏数组，长度 = 题数
+  G.hp = G.maxHp;       // 比赛之间心态回满
+  G.block = 0;
+  G.buffs = {};
+  G.battle = null;
+  G.node = null;
+  G.phase = 'problems';
+  log(`=== ${c.name} 开始：${c.problems} 道题，每题 100 分，满分 ${c.problems * 100}，晋级线 ${c.unlock} ===`);
+  render();
+}
+
+function pickProblem(i){
+  if (G.phase !== 'problems') return;
+  if (i < 0 || i >= G.problemsTotal) return;
+  if (G.solved[i]) return;
+  G.problemIdx = i;
+  startBattle(makeProblem(i));
+  render();
+}
+
+function backToProblems(){
+  G.phase = 'problems';
+  G.battle = null;
+  render();
+}
+
+/* 主动交卷，结算本场比赛 */
+function surrenderComp(){
+  if (G.phase === 'battle'){ G.battle = null; G.hand = []; G.drawPile = []; G.discardPile = []; }
+  log('主动交卷。');
+  finishCompetition();
+}
+
+/* 一场比赛结算：奖项独立，分数不延续到下一场 */
+function finishCompetition(){
+  const c = comp(G.compId);
+  const score = G.compScore;
+  const medal = pickMedal(c, score);
+  G.doneComps.push({ id:c.id, name:c.name, score, medal });
+  log(`=== ${c.name} 结算：${score} / ${c.problems * 100} —— ${medal} ===`);
+
+  // 支线 APIO 不卡主线，打完直接回主线
+  if (c.id === 'apio'){ startNext(); return; }
+  // 主线终点
+  if (c.id === 'ioi'){ finishRun(true, 'champion'); return; }
+  // 主线晋级判定
+  if (score < c.unlock){ finishRun(false, 'line'); return; }
+
+  maybeRelic();  // 晋级给一个遗物
+
+  // 决定下一场
+  if (c.id === 'csps'){
+    if (score >= 150 && !G.apioDone){
+      G.apioDone = true;
+      G.queue.unshift('noip');
+      G.queue.unshift('apio');
+    } else {
+      G.queue.unshift('noip');
+    }
+  } else if (c.id === 'noip'){ G.queue.unshift('province'); }
+  else if (c.id === 'province'){ G.queue.unshift('noi'); }
+  else if (c.id === 'noi'){ G.queue.unshift('ioi'); }
+
+  log('晋级！进入中场休息，可以优化一张牌再战。');
+  startNext();
 }
 
 /* ══════════════════ 战斗 ══════════════════ */
 function startBattle(e){
   if (!e) return;
   const boss = e.tier === 'boss', elite = e.tier === 'elite';
-  // Boss 血量随赛季递增：CSP-S 只出一半力，NOI 才是完整形态
-  const bossScale = [0.5, 0.68, 0.84, 1][G.stage || 0] || 1;
-  const hp = boss ? Math.round(e.hp * bossScale / 10) * 10 : e.hp;
+  const hp = e.hp;
   G.battle = {
     id: e.id, name:e.name, desc:e.desc, trait:e.trait,
     hp, maxHp:hp, atk:e.atk,
@@ -453,7 +520,7 @@ function startBattle(e){
   G.discardPile = [];
   G.hand = [];
   drawCards(hasRelic('cup') ? 6 : 5);
-  log(`=== 战斗开始：${e.name}（${e.hp} 血，基础 ${e.atk} 攻）===`);
+  log(`=== 第 ${e.seq + 1} 题：${e.name}（${e.hp} 血，基础 ${e.atk} 攻）===`);
 }
 
 /* 敌人这一手要干什么 */
@@ -748,15 +815,16 @@ function endTurn(){
 
 function winBattle(){
   const b = G.battle;
-  let gain = 100;
-  if (b.elite) gain = 150;
-  if (b.boss) gain = 200;
+  let gain = 100;                 // 每题固定 100 分
   gain -= (G.buffs.cheatPenalty || 0);
   gain = Math.max(0, gain);
+  G.compScore += gain;
   G.score += gain;
-  G.stageScore = (G.stageScore || 0) + gain;
-  log(`<span class="c-ac">AC！${b.name} 通过，得 ${gain} 分。</span>`);
+  G.solved[G.problemIdx] = { name: b.name, score: gain };
+  log(`<span class="c-ac">AC！${b.name} 拿下，本题 ${gain} 分。本场累计 ${G.compScore} 分。</span>`);
   showAC();
+  G.hp = Math.min(G.maxHp, G.hp + 35);
+  log(`做出一题，心态 +35。`);
 
   // 奖励：三选一加牌
   G.pendingReward = { kind:'card', options: rollCardChoices(), gain };
@@ -787,7 +855,7 @@ function takeReward(id){
     log(`卡组加入：${CARDS[id].name}。`);
   }
   G.pendingReward = null;
-  nextFloor();
+  backToProblems();
   render();
 }
 
@@ -797,12 +865,12 @@ function removeCard(i){
   const gone = G.deck.splice(i, 1)[0];
   if (gone) log(`删掉了 ${CARDS[gone.id].name}。牌组剩 ${G.deck.length} 张。`);
   G.removing = false;
-  nextFloor();
+  backToProblems();
   render();
 }
 function skipRemove(){
   G.removing = false;
-  nextFloor();
+  backToProblems();
   render();
 }
 
@@ -811,7 +879,9 @@ function hasRelic(id){ return Array.isArray(G.relics) && G.relics.includes(id); 
 function maybeRelic(){
   if (!G.relics) G.relics = [];
   if (!G.relicGot) G.relicGot = {};
-  const slot = G.floor === 2 ? 'a' : G.floor === 4 ? 'b' : null;
+  // 每晋级一场主线给一个遗物，最多 2 个
+  const mainDone = G.doneComps.filter(c => c.id !== 'apio').length;
+  const slot = mainDone === 1 ? 'a' : mainDone === 3 ? 'b' : null;
   if (!slot || G.relicGot[slot]) return;
   G.relicGot[slot] = true;
   const pool = Object.keys(RELICS).filter(k => !G.relics.includes(k));
@@ -822,49 +892,47 @@ function maybeRelic(){
 }
 
 function loseRun(){
-  G.over = true;
-  G.phase = 'over';
+  // 心态归零 = 本场比赛强制交卷，不直接结束整个生涯
   G.battle = null;
-  log('心态归零，爆零了。');
-  finishRun(false);
-  render();
+  G.hand = []; G.drawPile = []; G.discardPile = [];
+  log('心态归零，本场比赛强制交卷。');
+  finishCompetition();
 }
 
 function finishRun(won, reason){
   if (!G.over){ G.over = true; G.phase = 'over'; }
   G.won = !!won;
   G.endReason = reason || (won ? 'clear' : 'dead');
-  const r = rank(G.score, won);
+  const r = rank();
   meta.runs += 1;
   meta.exp += G.score;
   if (G.score > meta.best){ meta.best = G.score; meta.bestRank = r; }
   if (r === 'Au') meta.ach.firstAu = true;
   if (!won) meta.ach.zero = true;
-  if (won && G.hp >= G.maxHp * 0.7) meta.ach.clean = true;
   saveMeta();
-  log(`本局结束：${G.score} 分，评级 ${r}。`);
+  log(`生涯结束：打到 ${G.doneComps.length} 场比赛，总分 ${G.score}，评级 ${r}。`);
 }
 
-function rank(s, won){
-  if (s >= 1650) return 'Au';
-  if (s >= 1350) return '金';
-  if (s >= 1050) return '银';
-  if (s >= 650)  return '铜';
+/* 评级看打到哪一场，不看累计分 */
+function rank(){
+  const ids = (G.doneComps || []).map(c => c.id);
+  if (ids.includes('ioi')) return 'Au';
+  if (ids.includes('noi')) return '金';
+  if (ids.includes('province')) return '银';
+  if (ids.includes('noip')) return '铜';
   return '爆零';
 }
 
-/* ══════════════════ 营火 ══════════════════ */
-function restSleep(){
-  G.hp = Math.min(G.maxHp, G.hp + 55);
-  log('睡了一觉，回复 45 心态。');
-  nextFloor();
-}
-function restUpgrade(i){
+/* ══════════════════ 中场休息 ══════════════════ */
+function intermissionUpgrade(i){
   const card = G.deck[i];
   if (!card || card.up) { log('这张已经升级过了。'); render(); return; }
   card.up = true;
   log(`${CARDS[card.id].name} 升级，威力 ×1.35。`);
-  nextFloor();
+  continueComp();
+}
+function intermissionSkip(){
+  continueComp();
 }
 
 /* ══════════════════ 存档 ══════════════════ */
@@ -877,33 +945,23 @@ function loadGame(){
   if (!raw) return false;
   try{
     const d = JSON.parse(raw);
-    if (!d.G || d.G.v !== 'v7') return false;
+    if (!d.G || d.G.v !== 'v8') return false;
     G = d.G; rng = mulberry32(d.seed); rng.setState(d.rngState);
-    // 结构修补：老存档缺的字段补齐，避免渲染时炸成白屏
+    // 结构修补
     G.block = G.block || 0;
     if (!G.buffs) G.buffs = {};
     if (!Array.isArray(G.deck)) G.deck = [];
     if (!Array.isArray(G.relics)) G.relics = G.relic ? [G.relic] : [];
     if (!G.relicGot || typeof G.relicGot !== 'object') G.relicGot = {};
+    if (!Array.isArray(G.queue) || !G.queue.length) G.queue = ['csps'];
+    if (!Array.isArray(G.solved)) G.solved = [];
+    if (!Array.isArray(G.doneComps)) G.doneComps = [];
     G.removing = false; G.showUpg = false; G.showDeck = false; G.showCodex = false;
-    // 老存档只有一张七层地图，换成当前赛季的三层地图
-    if (G.stage == null) G.stage = 0;
-    if (G.stageScore == null) G.stageScore = 0;
-    if (!Array.isArray(G.map) || G.map.length !== 3){
-      G.map = stageMap(G.stage);
-      G.floor = 0;
-    }
-    G.stageName = (STAGES[G.stage] || STAGES[0]).name;
-    G.stageLine = (STAGES[G.stage] || STAGES[0]).line;
     if (G.battle){
       if (!Array.isArray(G.battle.pattern) || !G.battle.pattern.length) G.battle.pattern = ['atk'];
       if (G.battle.intentIdx == null) G.battle.intentIdx = 0;
       if (G.battle.atkBuff == null) G.battle.atkBuff = 0;
-      // 老存档的战斗没有 prefer 字段，按名字找回这题该认哪些算法
-      if (!Array.isArray(G.battle.prefer)){
-        const src = ENEMIES.find(x => x.id === G.battle.id || x.name === G.battle.name);
-        G.battle.prefer = src ? src.prefer.slice() : [];
-      }
+      if (!Array.isArray(G.battle.prefer)) G.battle.prefer = [];
     }
     return true;
   }catch(e){ return false; }
@@ -928,19 +986,16 @@ function render(){
   saveGame();
 
   let h = `<h1>AC！从爆零到 Au</h1>
-  <div class="sub">v7 · 7 层爬塔 · 回合制卡牌 · 种子 ${G.seed}</div>`;
+  <div class="sub">v8 · OI 生涯 · 每场独立结算 · 种子 ${G.seed}</div>`;
 
   h += `<details class="tips"><summary>怎么玩</summary>
-    <p>一个赛季四站：<b>CSP-S 复赛 → NOIP → 省选 → NOI</b>，每站 3 层，站尾按本站分数对线，够线才进下一站，不够就止步。
-    每层选一个节点。战斗里每回合 <b>3 点能量</b>、抽 5 张牌，
-    攻击牌推进测试点进度，打满题目就 AC。<b>敌人每回合会亮出下一手</b>：攻击扣心态、加攻让之后越来越疼、塞废牌往你牌堆里塞 0 费的 WA 代码。
-    <b>护盾</b>每回合清零，所以你要当场决定这回合是抢进度还是先挡。
-    每道题只认特定算法（题面上写着“认这些算法”），用不匹配的牌伤害 ×0.65，暴力枚举和随机化爬山除外。
-    心态掉到 50 以下会自动起一段紧张感音乐，右上角可以暂停和调音量。
-    <b>暴力枚举</b>推进低但抽 1 张，<b>贪心</b>给本回合所有攻击 +3，<b>并查集</b>顺手叠盾，
-    <b>对拍</b>是 4 盾 + 下一张 ×1.3，<b>特判</b>2 费 12 盾，<b>问队友</b>是 2 费换本场永久 +7，
-    <b>骗分</b>立刻推 25 但本题少拿 10 分。
-    战胜后三选一加牌，营火可以睡一觉或者升级一张牌。</p>
+    <p>从 <b>CSP-S 复赛</b>一路打向 <b>IOI</b>：每场比赛是正规赛制（CSP-S/NOIP/省选 4 题、NOI/IOI 6 题），
+    打完全部题目或主动交卷后<b>独立结算出奖项</b>（一等奖/二等奖/省队/金牌…），奖项够线才能晋级下一场，<b>分数不会带到下一场</b>。
+    APIO 是支线，CSP-S 拿二等奖以上就能去交流，不卡主线晋级。
+    战斗里每回合 <b>3 点能量</b>、抽 5 张牌，攻击牌推进题目进度，打满就 AC。
+    <b>敌人每回合会亮出下一手</b>：攻击扣心态、加攻、塞废牌、连击；<b>护盾</b>每回合清零，要当场决定抢进度还是先挡。
+    每道题只认特定算法（题面写着“认这些算法”），用不匹配的牌伤害 ×0.65，暴力枚举和随机化爬山除外。
+    每做出一题心态 +15，心态归零当场交卷；比赛之间心态回满，可以在中场休息升级一张牌。</p>
   </details>`;
 
   const hpPct = Math.max(0, Math.min(100, G.hp / G.maxHp * 100));
@@ -964,28 +1019,34 @@ function render(){
   </div>`;
 
   h += `<div class="floors">`;
-  const stageNow = STAGES[G.stage] || STAGES[0];
-  const lineNow = G.stageLine != null ? G.stageLine : stageNow.line;
-  for (let i = 0; i < 3; i++){
-    const cls = i < G.floor ? 'done' : i === G.floor ? 'cur' : '';
+  const curComp = comp(G.compId);
+  const medalNow = curComp ? pickMedal(curComp, G.compScore) : '';
+  for (let i = 0; i < (G.problemsTotal || 0); i++){
+    const cls = G.solved[i] ? 'done' : (G.problemIdx === i && G.phase === 'battle' ? 'cur' : '');
     h += `<span class="dot ${cls}"></span>`;
   }
-  h += `<span class="lbl">${G.stageName || stageNow.name} · 第 ${Math.min(G.floor + 1, 3)} / 3 层
-    · 本站 <b style="color:${(G.stageScore||0) >= lineNow ? 'var(--acc)' : 'var(--ink)'}">${G.stageScore || 0}</b> / 线 ${lineNow}${
-    G.node === 'fight' ? ' · 普通战斗' : G.node === 'elite' ? ' · 精英' :
-    G.node === 'boss' ? ' · 压轴' : G.node === 'rest' ? ' · 营火' : ''}</span></div>`;
+  h += `<span class="lbl">${G.compName || ''} · 已做 <b>${(G.solved||[]).filter(Boolean).length}</b>/${G.problemsTotal||0} 题
+    · 本场 <b style="color:${curComp && G.compScore >= curComp.unlock ? 'var(--acc)' : 'var(--ink)'}">${G.compScore}</b> / 线 ${curComp ? curComp.unlock : '—'}
+    ${medalNow ? ' · ' + medalNow : ''}</span></div>`;
 
   if (G.phase === 'over'){
-    const r = rank(G.score, false);
+    const r = rank();
     const col = r === 'Au' ? 'var(--acc)' : r === '金' ? 'var(--warn)' : r === '银' ? 'var(--blue)' : r === '铜' ? '#c08a5e' : 'var(--bad)';
-    const why = G.won ? `冲出 ${STAGES[STAGES.length - 1].name}，全场 ${G.score} 分。`
-      : G.endReason === 'line' ? `止步 ${G.stageName || ''}：本站 ${G.stageScore || 0} 分，没到线 ${lineNow}。`
-      : `倒在 ${G.stageName || ''} 第 ${Math.min(G.floor + 1, 3)} 层。`;
+    const last = G.doneComps[G.doneComps.length - 1];
+    const why = G.won ? `通关 IOI，国家队登顶！`
+      : G.endReason === 'line' ? `止步 ${last ? last.name : ''}：${last ? last.score : 0} 分，没到晋级线。`
+      : `倒在 ${G.compName || ''}，心态归零交卷。`;
     h += `<div class="over">
       <div class="big">${G.score} 分</div>
-      <div class="rank" style="color:${col}">评级 ${r}</div>
-      <div style="font-size:12.5px;color:var(--dim);margin-top:8px">
-        ${why}<br>最高 ${meta.best}（${meta.bestRank || '—'}）· 累计 ${meta.runs} 局</div>
+      <div class="rank" style="color:${col}">生涯评级 ${r}</div>
+      <div style="font-size:12.5px;color:var(--dim);margin-top:8px">${why}</div>
+      <div class="rev">`;
+    (G.doneComps || []).forEach(c => {
+      h += `<div class="item"><b>${c.name}</b> ${c.score} 分 —— ${c.medal}</div>`;
+    });
+    h += `</div>
+      <div style="font-size:12px;color:var(--dim);margin-top:10px">
+        最高 ${meta.best}（${meta.bestRank || '—'}）· 累计 ${meta.runs} 局</div>
       <div class="row" style="margin-top:14px"><button class="primary" onclick="restart()">再来一局</button></div>
     </div>`;
   } else if (G.phase === 'reward'){
@@ -994,22 +1055,29 @@ function render(){
       <div style="font-size:12.5px;color:var(--dim);margin-top:6px">
         选一张牌进卡组，或者跳过让卡组保持精简。</div>
     </div>`;
-  } else if (G.phase === 'map'){
+  } else if (G.phase === 'problems'){
+    const c = comp(G.compId);
     h += `<div class="map">`;
-    G.map[G.floor].forEach(opt => {
-      const info = nodeInfo(opt);
-      h += `<div class="node" onclick='enterNode(${JSON.stringify(opt)})'>
-        <div class="ico">${info.ico}</div>
-        <div><div class="nt">${info.title}</div><div class="nd">${info.desc}</div></div>
+    for (let i = 0; i < G.problemsTotal; i++){
+      const done = G.solved[i];
+      h += `<div class="node ${done ? '' : ''}" onclick="pickProblem(${i})">
+        <div class="ico">${done ? '✅' : i === G.problemsTotal - 1 ? '👑' : '⚔'}</div>
+        <div><div class="nt">第 ${i + 1} 题${done ? `（已做，${done.score} 分）` : ''}</div>
+        <div class="nd">${done ? done.name : '点击应战，打赢得 100 分。'}</div></div>
       </div>`;
-    });
+    }
     h += `</div>`;
-  } else if (G.phase === 'rest'){
+    h += `<div class="row" style="margin-top:10px">
+      <button class="primary" onclick="surrenderComp()">交卷结算</button>
+    </div>`;
+    if (c && c.brief) h += `<div style="font-size:12px;color:var(--dim);margin-top:8px">${c.brief}</div>`;
+  } else if (G.phase === 'intermission'){
+    const nxt = comp(G.nextComp);
     h += `<div class="map">
-      <div class="node" onclick="restSleep()"><div class="ico">😴</div>
-        <div><div class="nt">睡一觉</div><div class="nd">回复 45 心态。</div></div></div>
       <div class="node" onclick="showUpgrade()"><div class="ico">🔧</div>
-        <div><div class="nt">优化代码</div><div class="nd">升级一张牌，威力 ×1.35。</div></div></div>
+        <div><div class="nt">优化一张牌</div><div class="nd">选一张牌升级，威力 ×1.35。</div></div></div>
+      <div class="node" onclick="intermissionSkip()"><div class="ico">➡</div>
+        <div><div class="nt">直接进下一场</div><div class="nd">${nxt ? nxt.name + ' · ' + nxt.problems + ' 题 · 晋级线 ' + nxt.unlock : ''}</div></div></div>
     </div>`;
   } else if (G.phase === 'battle' && G.battle){
     const b = G.battle;
@@ -1084,20 +1152,20 @@ function render(){
     app.insertAdjacentHTML('beforeend', m);
   }
 
-  // 升级弹窗
-  if (G.phase === 'rest' && G.showUpg){
+  // 升级弹窗（中场休息）
+  if (G.phase === 'intermission' && G.showUpg){
     let m = `<div class="modal"><div class="box"><h2>优化哪一张</h2>
       <div class="hint">威力 ×1.35，每张只能升一次。</div><div class="cards3">`;
     G.deck.forEach((card, i) => {
       const c = CARDS[card.id];
       if (card.up) return;
-      m += `<div class="pick" onclick="restUpgrade(${i})">
+      m += `<div class="pick" onclick="intermissionUpgrade(${i})">
         <div class="nm">${c.name}</div>
         <div class="ct"><span class="cost">${c.cost} 能量</span>${c.type === 'atk' ? ` · ${c.power} → ${Math.round(c.power*1.35)}` : ''}<br>${c.txt}</div>
       </div>`;
     });
     m += `<div class="pick" onclick="closeUpgrade()"><div class="nm">算了</div>
-      <div class="ct">不升级，回去睡一觉。</div></div>`;
+      <div class="ct">不升级，直接进下一场。</div></div>`;
     m += `</div></div></div>`;
     app.insertAdjacentHTML('beforeend', m);
   }
@@ -1166,26 +1234,15 @@ function render(){
   }
 }
 
-function nodeInfo(opt){
-  if (opt.type === 'fight'){
-    return {ico:'⚔', title:'战斗', desc:'一道普通题，打赢加一张牌。'};
-  }
-  if (opt.type === 'elite') return {ico:'💀', title:'精英题', desc:'血更厚，打完 150 分。'};
-  if (opt.type === 'boss') return {ico:'👑', title:'压轴综合题', desc:'本次爬塔的终点。'};
-  if (opt.type === 'rest') return {ico:'🔥', title:'营火', desc:'回血，或者升级一张牌。'};
-  return {ico:'❓', title:'未知', desc:''};
-}
-
 function showUpgrade(){ G.showUpg = true; render(); }
 function closeUpgrade(){ G.showUpg = false; render(); }
 
 function surrenderBattle(){
   if (!G.battle) return;
-  log('放弃本题，直接进入下一层（本题 0 分）。');
+  log('先放一放这题，回到题目列表。这题还能再回来做。');
   G.battle = null;
   G.hand = []; G.drawPile = []; G.discardPile = [];
-  G.phase = 'map';
-  nextFloor();
+  backToProblems();
   render();
 }
 
