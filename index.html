@@ -466,6 +466,7 @@ function surrenderComp(){
 
 /* 一场比赛结算：奖项独立，分数不延续到下一场 */
 function finishCompetition(){
+  if (G.over) return;
   const c = comp(G.compId);
   const score = G.compScore;
   const medal = pickMedal(c, score);
@@ -900,7 +901,9 @@ function loseRun(){
 }
 
 function finishRun(won, reason){
-  if (!G.over){ G.over = true; G.phase = 'over'; }
+  if (G.over) return;
+  G.over = true;
+  G.phase = 'over';
   G.won = !!won;
   G.endReason = reason || (won ? 'clear' : 'dead');
   const r = rank();
@@ -911,6 +914,7 @@ function finishRun(won, reason){
   if (!won) meta.ach.zero = true;
   saveMeta();
   log(`生涯结束：打到 ${G.doneComps.length} 场比赛，总分 ${G.score}，评级 ${r}。`);
+  render();
 }
 
 /* 评级看打到哪一场，不看累计分 */
