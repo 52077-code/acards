@@ -698,12 +698,10 @@ function showAC(){
   }catch(e){}
 }
 
-/* 紧张时刻的 BGM：music/rain.m4a（《雨爱》现场混音，来源 B 站 BV1sZZEBzE6E）。
-   整首音频用 fetch 一次性取到内存转成 blob 再播，避免边下边播的卡顿；
-   残血触发时直接切到高潮段（MUSIC_START 秒），到曲尾再绕回高潮循环。
+/* 紧张时刻的 BGM：music/rain.m4a 是《雨爱》副歌那一段（原曲 0:47.5 起截取，约 50 秒，带淡入淡出循环；
+   来源 B 站 BV1sZZEBzE6E）。文件本身只有 0.6 MB，整段 fetch 到内存转成 blob 播放，不走网络流所以不会卡顿。
    想换曲子改 MUSIC_URL 即可；留空则退回 Web Audio 合成的低频和弦。 */
 const MUSIC_URL = 'music/rain.m4a';
-const MUSIC_START = 48;   // “雨的声音 在耳畔回响”这句大约从 0:48 起
 const Bgm = {
   ctx: null, master: null, nodes: [], playing: false, volume: 0.3,
   audio: null, loading: null, loaded: false,
@@ -741,17 +739,13 @@ const Bgm = {
     if (this.playing) this.playAudio();
   },
   bindAudio(a){
-    a.addEventListener('ended', () => {
-      if (!this.playing) return;
-      try { a.currentTime = MUSIC_START; a.play().catch(() => {}); } catch (e) {}
-    });
+    a.loop = true;   // 副歌段循环，残血就一直放着高潮
     this.audio = a;
   },
   playAudio(){
     const a = this.audio;
     if (!a) return;
     a.volume = this.volume;
-    if (a.currentTime < MUSIC_START) a.currentTime = MUSIC_START;
     try {
       const pr = a.play();
       if (pr && pr.catch) pr.catch(() => { this.playing = false; });
