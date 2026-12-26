@@ -1195,11 +1195,17 @@ function render(){
     if (c && c.brief) h += `<div style="font-size:12px;color:var(--dim);margin-top:8px">${c.brief}</div>`;
   } else if (G.phase === 'intermission'){
     const nxt = comp(G.nextComp);
+    const lastc = (G.doneComps || [])[G.doneComps.length - 1];
+    h += `<div class="over" style="text-align:left">
+      <div style="font-size:17px;font-weight:800">🏁 ${lastc ? lastc.name + ' 结束' : '一场结束'} · 中场休息</div>
+      <div style="font-size:12.5px;color:var(--dim);margin-top:6px">
+        ${lastc ? lastc.score + ' 分 · ' + lastc.medal + '　' : ''}下面三项只能选一项：要回心态就选「休整一下」。</div>
+    </div>`;
     h += `<div class="map">
       <div class="node" onclick="showUpgrade()"><div class="ico">🔧</div>
-        <div><div class="nt">优化一张牌</div><div class="nd">选一张牌升级，威力 ×1.35。三项里只能选一项。</div></div></div>
+        <div><div class="nt">优化一张牌</div><div class="nd">选一张牌升级，威力 ×1.35。</div></div></div>
       <div class="node" onclick="intermissionRest()"><div class="ico">😴</div>
-        <div><div class="nt">休整一下</div><div class="nd">回复 100 心态（心态不会自动回满，带进下一场）。</div></div></div>
+        <div><div class="nt">休整一下</div><div class="nd">回复 100 心态——赛后的回血就靠这项（心态不会自动回满）。</div></div></div>
       <div class="node" onclick="intermissionSkip()"><div class="ico">➡</div>
         <div><div class="nt">直接进下一场</div><div class="nd">${nxt ? nxt.name + ' · ' + nxt.problems + ' 题 · 晋级线 ' + nxt.unlock : ''}</div></div></div>
     </div>`;
