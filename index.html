@@ -227,17 +227,17 @@ const CARDS = {
   flow:   {name:'网络流',   cost:3, type:'atk', power:100, lv:3, txt:'没有附加'},
 
   /* —— 技能 —— */
-  dap:    {name:'对拍',     cost:1, type:'skill', block:6,  txt:'6 护盾，下一张攻击 ×1.3'},
-  kakun:  {name:'卡常',     cost:1, type:'skill', txt:'本回合攻击 +8'},
-  sample: {name:'套样例',   cost:1, type:'skill', block:8,  txt:'8 护盾'},
-  guard:  {name:'特判',     cost:2, type:'skill', block:18, txt:'18 护盾'},
-  cheat:  {name:'骗分',     cost:0, type:'skill', txt:'推进 25，这题少拿 10 分'},
-  data:   {name:'造数据',   cost:1, type:'skill', txt:'抽 2 张'},
-  sleep:  {name:'小睡',     cost:1, type:'skill', txt:'回复 6 心态'},
-  coffee: {name:'咖啡',     cost:0, type:'skill', txt:'+1 能量，−3 心态'},
-  readp:  {name:'读题',     cost:0, type:'skill', block:3, txt:'抽 1 张，3 护盾'},
-  ask:    {name:'问队友',   cost:2, type:'skill', txt:'本场战斗攻击永久 +7'},
-  rewrite:{name:'重写',     cost:0, type:'skill', txt:'弃光手牌，抽 3 张'},
+  dap:    {name:'对拍',     cost:1, type:'skill', block:6,  up:{block:9},   upTxt:'9 护盾，下一张攻击 ×1.3', txt:'6 护盾，下一张攻击 ×1.3'},
+  kakun:  {name:'卡常',     cost:1, type:'skill', kakun:12, up:{kakun:18}, upTxt:'本回合攻击 +18', txt:'本回合攻击 +12'},
+  sample: {name:'套样例',   cost:1, type:'skill', block:8,  up:{block:12}, upTxt:'12 护盾', txt:'8 护盾'},
+  guard:  {name:'特判',     cost:2, type:'skill', block:18, up:{block:27}, upTxt:'27 护盾', txt:'18 护盾'},
+  cheat:  {name:'骗分',     cost:0, type:'skill', cheatDmg:25, up:{cheatDmg:35}, upTxt:'推进 35，这题少拿 10 分', txt:'推进 25，这题少拿 10 分'},
+  data:   {name:'造数据',   cost:1, type:'skill', draw:2, up:{draw:3}, upTxt:'抽 3 张', txt:'抽 2 张'},
+  sleep:  {name:'小睡',     cost:1, type:'skill', heal:6, up:{heal:10}, upTxt:'回复 10 心态', txt:'回复 6 心态'},
+  coffee: {name:'咖啡',     cost:0, type:'skill', hpCost:3, up:{hpCost:1}, upTxt:'+1 能量，−1 心态', txt:'+1 能量，−3 心态'},
+  readp:  {name:'读题',     cost:0, type:'skill', block:3, draw:1, up:{block:5}, upTxt:'抽 1 张，5 护盾', txt:'抽 1 张，3 护盾'},
+  ask:    {name:'问队友',   cost:2, type:'skill', askBuff:7, up:{askBuff:10}, upTxt:'本场战斗攻击永久 +10', txt:'本场战斗攻击永久 +7'},
+  rewrite:{name:'重写',     cost:0, type:'skill', rewriteDraw:3, up:{rewriteDraw:4}, upTxt:'弃光手牌，抽 4 张', txt:'弃光手牌，抽 3 张'},
   wa:     {name:'WA 代码',  cost:0, type:'skill', junk:true, txt:'废牌，扔了算完'},
 };
 
@@ -441,8 +441,17 @@ function cardPower(card){
   p += (G.buffs.kakun || 0);
   return p;
 }
+function cardVals(card){
+  const c = CARDS[card.id];
+  return (card.up && c.up) ? Object.assign({}, c, c.up) : c;
+}
 function cardText(card){
-  return CARDS[card.id].txt || '';
+  const c = CARDS[card.id];
+  return (card.up && c.upTxt) ? c.upTxt : (c.txt || '');
+}
+function upgradeDesc(c){
+  if (c.type === 'atk') return `威力 ${c.power} → ${Math.round(c.power * 1.35)}`;
+  return c.upTxt || '强化效果';
 }
 
 /* ══════════════════ 比赛流程 ══════════════════ */
@@ -452,6 +461,7 @@ function startNext(){
   G.phase = 'intermission';
   G.node = null;
   G.battle = null;
+  G.showUpg = false;   // 上一轮开过的升级弹窗不能带到这一轮来
   render();
 }
 
@@ -474,6 +484,7 @@ function startCompetition(id){
   G.buffs = {};
   G.battle = null;
   G.node = null;
+  G.showUpg = false;
   G.phase = 'problems';
   log(`=== ${c.name} 开始：${c.problems} 道题，每题 100 分，满分 ${c.problems * 100}，晋级线 ${c.unlock} ===`);
   render();
@@ -628,6 +639,7 @@ function playCard(i){
   const card = G.hand[i];
   if (!card) return;
   const c = CARDS[card.id];
+  const cu = cardVals(card);
   const cost = cardCost(card);
   if (cost > G.energy) { log('能量不够。'); render(); return; }
   if (!G.battle) return;
@@ -665,9 +677,9 @@ function playCard(i){
     floatDmg = real; floatCrit = crit; floatCombo = G.buffs.combo;
 
     let extra = '';
-    if (c.block){ G.block += c.block; extra += ` +${c.block} 护盾`; }
-    if (c.aoeBuff){ G.buffs.kakun = (G.buffs.kakun || 0) + c.aoeBuff; extra += `，本回合攻击 +${c.aoeBuff}`; }
-    if (c.draw){ drawCards(c.draw); extra += `，抽 ${c.draw} 张`; }
+    if (cu.block){ G.block += cu.block; extra += ` +${cu.block} 护盾`; }
+    if (cu.aoeBuff){ G.buffs.kakun = (G.buffs.kakun || 0) + cu.aoeBuff; extra += `，本回合攻击 +${cu.aoeBuff}`; }
+    if (cu.draw){ drawCards(cu.draw); extra += `，抽 ${cu.draw} 张`; }
     const tag = (G.buffs.combo > 1 ? ` <span class="c-tle">×${G.buffs.combo} 连</span>` : '')
               + (crit ? ' <span class="c-wa">暴击</span>' : '')
               + (matched ? '' : ' <span class="c-dim">不适配</span>');
@@ -676,26 +688,26 @@ function playCard(i){
     if (G.battle.hp <= 0) { winBattle(); return; }
     noteSubtask(G.battle);
   } else {
-    if (c.block) G.block += c.block;
+    if (cu.block) G.block += cu.block;
     switch (card.id){
-      case 'dap':    G.buffs.print = 1; log('对拍：+6 护盾，下一张攻击 ×1.3。'); break;
-      case 'sample': log('套样例：+8 护盾。'); break;
-      case 'guard':  log('特判：+18 护盾。'); break;
+      case 'dap':    G.buffs.print = 1; log(`对拍：+${cu.block} 护盾，下一张攻击 ×1.3。`); break;
+      case 'sample': log(`套样例：+${cu.block} 护盾。`); break;
+      case 'guard':  log(`特判：+${cu.block} 护盾。`); break;
       case 'wa':     log('<span class="c-dim">把一张 WA 代码扔了。</span>'); break;
-      case 'kakun':  G.buffs.kakun = (G.buffs.kakun || 0) + 12; log('卡常：本回合攻击 +12。'); break;
-      case 'cheat':  G.battle.hp = Math.max(0, G.battle.hp - 25);
+      case 'kakun':  G.buffs.kakun = (G.buffs.kakun || 0) + cu.kakun; log(`卡常：本回合攻击 +${cu.kakun}。`); break;
+      case 'cheat':  G.battle.hp = Math.max(0, G.battle.hp - cu.cheatDmg);
                      G.buffs.cheatPenalty = (G.buffs.cheatPenalty || 0) + 10;
-                     log('<span class="c-wa">骗分：推进 25，但本题最终得分 −10。</span>');
+                     log(`<span class="c-wa">骗分：推进 ${cu.cheatDmg}，但本题最终得分 −10。</span>`);
                      if (G.battle.hp <= 0) { winBattle(); return; }
                      noteSubtask(G.battle); break;
-      case 'data':   drawCards(2); log('造数据：抽 2 张。'); break;
-      case 'sleep':  G.hp = Math.min(G.maxHp, G.hp + 6); log('小睡：回复 6 心态。'); break;
-      case 'coffee': G.energy += 1; G.hp = Math.max(1, G.hp - 3); log('咖啡：+1 能量，心态 −3。'); break;
-      case 'readp':  drawCards(1); log('读题：抽 1 张。'); break;
-      case 'ask':    G.buffs.inspire = (G.buffs.inspire || 0) + 7;
-                     log('问队友：本场战斗攻击牌 +7。'); break;
+      case 'data':   drawCards(cu.draw); log(`造数据：抽 ${cu.draw} 张。`); break;
+      case 'sleep':  G.hp = Math.min(G.maxHp, G.hp + cu.heal); log(`小睡：回复 ${cu.heal} 心态。`); break;
+      case 'coffee': G.energy += 1; G.hp = Math.max(1, G.hp - cu.hpCost); log(`咖啡：+1 能量，心态 −${cu.hpCost}。`); break;
+      case 'readp':  drawCards(cu.draw); log(`读题：抽 ${cu.draw} 张。`); break;
+      case 'ask':    G.buffs.inspire = (G.buffs.inspire || 0) + cu.askBuff;
+                     log(`问队友：本场战斗攻击牌 +${cu.askBuff}。`); break;
       case 'rewrite':G.discardPile.push(...G.hand); G.hand = [];
-                     drawCards(3); log('重写：弃光手牌，抽 3 张。'); break;
+                     drawCards(cu.rewriteDraw); log(`重写：弃光手牌，抽 ${cu.rewriteDraw} 张。`); break;
     }
   }
   render();
@@ -1029,13 +1041,16 @@ function intermissionUpgrade(i){
   const card = G.deck[i];
   if (!card || card.up) { log('这张已经升级过了。'); render(); return; }
   card.up = true;
-  log(`${CARDS[card.id].name} 升级，威力 ×1.35。`);
+  G.showUpg = false;
+  log(`${CARDS[card.id].name} 升级：${upgradeDesc(CARDS[card.id])}。`);
   continueComp();
 }
 function intermissionSkip(){
+  G.showUpg = false;
   continueComp();
 }
 function intermissionRest(){
+  G.showUpg = false;
   G.hp = Math.min(G.maxHp, G.hp + 100);
   log('中场休整，回复 100 心态。');
   continueComp();
@@ -1116,6 +1131,7 @@ function render(){
     <b>敌人每回合会亮出下一手</b>：攻击扣心态、加攻、塞废牌、连击；<b>护盾</b>每回合清零，要当场决定抢进度还是先挡。
     每道题只认特定算法（题面写着“认这些算法”），用不匹配的牌伤害 ×0.65，暴力枚举和随机化爬山除外。
     <b>心态不会自动回满</b>：上一场剩多少带多少，做对一题只回 8 点；中场休息只能在「优化一张牌 / 休整 +100 心态 / 直接走」里选一项。
+    升级时攻击牌升威力，技能牌升自己的效果（护盾、抽牌、回血…）。
     心态归零当场交卷（正在做的那题按进度折算部分分）。</p>
   </details>`;
 
@@ -1203,7 +1219,7 @@ function render(){
     </div>`;
     h += `<div class="map">
       <div class="node" onclick="showUpgrade()"><div class="ico">🔧</div>
-        <div><div class="nt">优化一张牌</div><div class="nd">选一张牌升级，威力 ×1.35。</div></div></div>
+        <div><div class="nt">优化一张牌</div><div class="nd">选一张牌升级：攻击牌升威力，技能牌升自己的效果。</div></div></div>
       <div class="node" onclick="intermissionRest()"><div class="ico">😴</div>
         <div><div class="nt">休整一下</div><div class="nd">回复 100 心态——赛后的回血就靠这项（心态不会自动回满）。</div></div></div>
       <div class="node" onclick="intermissionSkip()"><div class="ico">➡</div>
@@ -1242,7 +1258,7 @@ function render(){
                 || !prefer.length || prefer.includes(card.id);
       const shown = good ? cardPower(card) : Math.round(cardPower(card) * 0.65);
       h += `<div class="card ${c.type} ${card.up?'upg':''} ${ok?'':'dead'} ${good?'':'off'}"
-        onclick="playCard(${i})" title="${c.txt}">
+        onclick="playCard(${i})" title="${cardText(card)}">
         <div class="ccost">${cardCost(card)}</div>
         <div class="cname">${c.name}${card.up ? ' +' : ''}</div>
         <div class="cpower">${c.type === 'atk' ? '推进 ' + shown + (good ? '' : ' ↓') : ''}</div>
@@ -1286,17 +1302,17 @@ function render(){
   // 升级弹窗（中场休息）
   if (G.phase === 'intermission' && G.showUpg){
     let m = `<div class="modal"><div class="box"><h2>优化哪一张</h2>
-      <div class="hint">威力 ×1.35，每张只能升一次。</div><div class="cards3">`;
+      <div class="hint">攻击牌升威力 ×1.35；技能牌升它自己的效果（护盾、抽牌、回血…）。每张只能升一次。</div><div class="cards3">`;
     G.deck.forEach((card, i) => {
       const c = CARDS[card.id];
-      if (card.up) return;
+      if (card.up || c.junk) return;
       m += `<div class="pick" onclick="intermissionUpgrade(${i})">
         <div class="nm">${c.name}</div>
-        <div class="ct"><span class="cost">${c.cost} 能量</span>${c.type === 'atk' ? ` · ${c.power} → ${Math.round(c.power*1.35)}` : ''}<br>${c.txt}</div>
+        <div class="ct"><span class="cost">${c.cost} 能量</span> · <span style="color:var(--acc)">升级 → ${upgradeDesc(c)}</span><br>${c.txt}</div>
       </div>`;
     });
-    m += `<div class="pick" onclick="closeUpgrade()"><div class="nm">算了</div>
-      <div class="ct">不升级，直接进下一场。</div></div>`;
+    m += `<div class="pick" onclick="closeUpgrade()"><div class="nm">返回</div>
+      <div class="ct">回中场休息重新选（还可以选休整或直接进下一场）。</div></div>`;
     m += `</div></div></div>`;
     app.insertAdjacentHTML('beforeend', m);
   }
@@ -1308,7 +1324,7 @@ function render(){
       const c = CARDS[card.id];
       m += `<div class="pick" onclick="removeCard(${i})">
         <div class="nm">${c.name}${card.up ? ' +' : ''}</div>
-        <div class="ct"><span class="cost">${c.cost} 能量</span>${c.type === 'atk' ? ` · 推进 ${c.power}` : ''}<br>${c.txt}</div>
+        <div class="ct"><span class="cost">${c.cost} 能量</span>${c.type === 'atk' ? ` · 推进 ${c.power}` : ''}<br>${cardText(card)}</div>
       </div>`;
     });
     m += `<div class="pick" onclick="skipRemove()"><div class="nm">算了</div>
@@ -1325,7 +1341,7 @@ function render(){
       const c = CARDS[card.id];
       m += `<div class="pick" style="cursor:default">
         <div class="nm" style="color:${card.up ? 'var(--warn)' : 'inherit'}">${c.name}${card.up ? ' +' : ''}</div>
-        <div class="ct"><span class="cost">${c.cost} 能量</span>${c.type === 'atk' ? ` · 推进 ${c.power}` : ''}<br>${c.txt}</div>
+        <div class="ct"><span class="cost">${c.cost} 能量</span>${c.type === 'atk' ? ` · 推进 ${c.power}` : ''}<br>${cardText(card)}</div>
       </div>`;
     });
     m += `</div><div class="row" style="margin-top:12px">
