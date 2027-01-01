@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>AC！从爆零到 Au · v9</title>
+<title>AC！从爆零到 Au · v10</title>
 <style>
   :root{
     --bg:#0b0e13; --panel:#141920; --line:#222b36; --ink:#e6edf3;
@@ -181,6 +181,12 @@
   .floorline b{color:var(--ink)}
   .ach{display:inline-block;font-size:11px;border:1px solid #3d2f00;background:#2d2410;color:var(--warn);
     border-radius:20px;padding:1px 9px;margin:3px 4px 0 0}
+  .stline{font-size:11.5px;color:var(--dim);margin-top:6px}
+  .toast{position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:160;
+    background:#12200f;border:1px solid #2ea043;color:#7ee787;border-radius:999px;
+    padding:8px 18px;font-size:13px;font-weight:700;box-shadow:0 8px 26px rgba(0,0,0,.6);
+    animation:toastIn .25s ease-out;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
+  @keyframes toastIn{from{opacity:0;transform:translate(-50%,-10px)}to{opacity:1;transform:translate(-50%,0)}}
 
   .tut-hl{position:relative;z-index:131;outline:2px solid var(--acc);outline-offset:4px;border-radius:10px;
     box-shadow:0 0 0 6px rgba(63,185,80,.15),0 0 26px rgba(63,185,80,.4)}
@@ -314,14 +320,21 @@ function mulberry32(a){
   return fn;
 }
 
-const SAVE_KEY = 'ac_save_v9';
-const META_KEY = 'ac_meta_v9';
+const SAVE_KEY = 'ac_save_v10';
+const META_KEY = 'ac_meta_v10';
+const OLD_SAVE_KEY = 'ac_save_v9';
+const OLD_META_KEY = 'ac_meta_v9';
 let G = null, rng = null;
-let meta = {runs:0, best:0, bestRank:'', exp:0, ach:{}, tutDone:false};
+let meta = {runs:0, best:0, bestRank:'', exp:0, ach:{}, tutDone:false, daily:null};
 
 function loadMeta(){
   try{
-    const m = JSON.parse(localStorage.getItem(META_KEY) || 'null');
+    let raw = localStorage.getItem(META_KEY);
+    if (!raw){
+      const old = localStorage.getItem(OLD_META_KEY);
+      if (old){ raw = old; localStorage.setItem(META_KEY, old); }   // v9 的成就/纪录接着用
+    }
+    const m = JSON.parse(raw || 'null');
     if (m && typeof m === 'object') meta = Object.assign(meta, m);
   }catch(e){}
 }
@@ -419,12 +432,27 @@ function makeProblem(i){
 }
 
 /* ══════════════════ 开局 ══════════════════ */
-function newRun(){
-  const seed = Math.floor(Math.random() * 1e9);
+function freshStats(){
+  return { maxHit:0, maxCombo:0, crits:0, damage:0, acs:0 };
+}
+/* 记下这次推进，顺手检查单场成就 */
+function trackDamage(real, isCrit){
+  const st = G.stats || (G.stats = freshStats());
+  if (real > st.maxHit) st.maxHit = real;
+  if ((G.buffs.combo || 0) > st.maxCombo) st.maxCombo = G.buffs.combo;
+  if (isCrit) st.crits++;
+  st.damage += real;
+  if ((G.buffs.combo || 0) >= 5) unlockAch('combo5');
+  if (st.crits >= 3) unlockAch('crit3');
+  if (real >= 250) unlockAch('hit250');
+}
+function newRun(seedOverride){
+  const seed = (seedOverride != null)
+    ? Math.floor(Number(seedOverride)) : Math.floor(Math.random() * 1e9);
   rng = mulberry32(seed);
 
   G = {
-    v:'v9', seed,
+    v:'v10', seed,
     hp:150, maxHp:150, score:0,
     energy:3, maxEnergy:3,
     relics: [], relicGot: {},
@@ -433,13 +461,15 @@ function newRun(){
     battle:null, phase:'map', over:false,
     buffs:{}, log:[], node:null,
     compId:null, compName:'', problemsTotal:0, problemIdx:0, compScore:0,
+    problems:[], stats:freshStats(), daily:seedOverride != null,
     solved:[], doneComps:[], queue:['csps'], nextComp:null, apioDone:false,
-    pickQueue:null, pendingReward:null, removing:false, showUpg:false, showDeck:false, showCodex:false,
+    pickQueue:null, pendingReward:null, removing:false, showUpg:false, showDeck:false, showCodex:false, showAch:false,
     turnStats:{dmg:0},
     tut: meta.tutDone ? -1 : 0
   };
   log('从 CSP-S 复赛起步，一路打向 IOI。每场比赛独立结算，拿奖才能晋级。');
   log('初始卡组 10 张：暴力、前缀和、小睡、读题、咖啡、贪心。');
+  if (seedOverride != null) log('今日挑战 · 种子 ' + seed + '。');
   startNext();
 }
 
@@ -488,6 +518,16 @@ function continueComp(){
   startCompetition(id);
 }
 
+function ensureProblems(){
+  if (!G.compId) return;
+  const c = comp(G.compId);
+  if (!c) return;
+  if (!Array.isArray(G.problems) || G.problems.length !== c.problems){
+    G.problems = [];
+    for (let i = 0; i < c.problems; i++) G.problems.push(makeProblem(i));
+  }
+}
+
 function startCompetition(id){
   const c = comp(id);
   G.compId = id;
@@ -496,6 +536,9 @@ function startCompetition(id){
   G.problemIdx = 0;
   G.compScore = 0;
   G.solved = new Array(c.problems);   // 稀疏数组，长度 = 题数
+  G.problems = [];                    // 开赛就把题目全部抽好，题目列表能预览
+  for (let i = 0; i < c.problems; i++) G.problems.push(makeProblem(i));
+  G.stats = freshStats();
   // 心态不回复：上一场剩多少，下一场就带多少进来
   G.block = 0;
   G.buffs = {};
@@ -511,8 +554,9 @@ function pickProblem(i){
   if (G.phase !== 'problems') return;
   if (i < 0 || i >= G.problemsTotal) return;
   if (G.solved[i]) return;
+  ensureProblems();
   G.problemIdx = i;
-  startBattle(makeProblem(i));
+  startBattle(G.problems[i]);
   render();
 }
 
@@ -543,15 +587,18 @@ function finishCompetition(){
   const c = comp(G.compId);
   const score = G.compScore;
   const medal = pickMedal(c, score);
-  G.doneComps.push({ id:c.id, name:c.name, score, medal });
+  G.doneComps.push({ id:c.id, name:c.name, score, medal, stats: Object.assign({}, G.stats || freshStats()) });
   log(`=== ${c.name} 结算：${score} / ${c.problems * 100} —— ${medal} ===`);
 
   // 支线 APIO 不卡主线，打完直接回主线
-  if (c.id === 'apio'){ startNext(); return; }
+  if (c.id === 'apio'){ unlockAch('apio'); startNext(); return; }
   // 主线终点
   if (c.id === 'ioi'){ finishRun(true, 'champion'); return; }
   // 主线晋级判定
   if (score < c.unlock){ finishRun(false, 'line'); return; }
+
+  if (c.id === 'noip') unlockAch('noipPass');
+  if (c.id === 'noi') unlockAch('noiGold');
 
   maybeRelic();  // 晋级给一个遗物
 
@@ -692,6 +739,8 @@ function playCard(i){
     const real = before - G.battle.hp;
     G.turnStats.dmg += real;
     floatDmg = real; floatCrit = crit; floatCombo = G.buffs.combo;
+    trackDamage(real, crit);
+    Sfx.play(crit ? 'crit' : 'atk');
 
     let extra = '';
     if (cu.block){ G.block += cu.block; extra += ` +${cu.block} 护盾`; }
@@ -706,17 +755,21 @@ function playCard(i){
     noteSubtask(G.battle);
   } else {
     if (cu.block) G.block += cu.block;
+    Sfx.play('skill');
     switch (card.id){
       case 'dap':    G.buffs.print = 1; log(`对拍：+${cu.block} 护盾，下一张攻击 ×1.3。`); break;
       case 'sample': log(`套样例：+${cu.block} 护盾。`); break;
       case 'guard':  log(`特判：+${cu.block} 护盾。`); break;
       case 'wa':     log('<span class="c-dim">把一张 WA 代码扔了。</span>'); break;
       case 'kakun':  G.buffs.kakun = (G.buffs.kakun || 0) + cu.kakun; log(`卡常：本回合攻击 +${cu.kakun}。`); break;
-      case 'cheat':  G.battle.hp = Math.max(0, G.battle.hp - cu.cheatDmg);
+      case 'cheat':  {
+                     const beforeC = G.battle.hp;
+                     G.battle.hp = Math.max(0, G.battle.hp - cu.cheatDmg);
+                     trackDamage(beforeC - G.battle.hp, false);
                      G.buffs.cheatPenalty = (G.buffs.cheatPenalty || 0) + 10;
                      log(`<span class="c-wa">骗分：推进 ${cu.cheatDmg}，但本题最终得分 −10。</span>`);
                      if (G.battle.hp <= 0) { winBattle(); return; }
-                     noteSubtask(G.battle); break;
+                     noteSubtask(G.battle); break; }
       case 'data':   drawCards(cu.draw); log(`造数据：抽 ${cu.draw} 张。`); break;
       case 'sleep':  G.hp = Math.min(G.maxHp, G.hp + cu.heal); log(`小睡：回复 ${cu.heal} 心态。`); break;
       case 'coffee': G.energy += 1; G.hp = Math.max(1, G.hp - cu.hpCost); log(`咖啡：+1 能量，心态 −${cu.hpCost}。`); break;
@@ -733,6 +786,19 @@ function playCard(i){
               + (floatCrit ? ' 暴击!' : '') + (floatOff ? ' 折扣' : '');
     showFloat(txt, floatCrit ? 'down crit' : 'down');
   }
+  if (floatCrit) shakeEnemy();
+}
+
+/* 暴击时抖一下敌人框 */
+function shakeEnemy(){
+  try{
+    const el = document.getElementById('enemy');
+    if (!el || !el.classList) return;
+    el.classList.remove('hit');
+    if (el.offsetWidth != null) void el.offsetWidth;   // 强制重排，动画才能重播
+    el.classList.add('hit');
+    setTimeout(() => { try { el.classList.remove('hit'); } catch (e) {} }, 300);
+  }catch(e){}
 }
 
 /* 伤害飘字 */
@@ -888,6 +954,58 @@ function toggleBgm(){
 }
 function setBgmVolume(v){ Bgm.setVolume(Number(v) / 100); }
 
+/* ══════════════════ 音效：全部 Web Audio 合成，不依赖音频文件 ══════════════════ */
+const Sfx = {
+  ctx: null, master: null, on: true, volume: 0.30,
+  init(){
+    if (this.ctx) return true;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return false;
+    try{
+      this.ctx = new AC();
+      this.master = this.ctx.createGain();
+      this.master.gain.value = this.volume;
+      this.master.connect(this.ctx.destination);
+      return true;
+    }catch(e){ return false; }
+  },
+  tone(freq, at, dur, type, gain){
+    if (!this.on || !this.init()) return;
+    try{
+      if (this.ctx.state === 'suspended') this.ctx.resume();
+      const t0 = this.ctx.currentTime + (at || 0);
+      const o = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      o.type = type || 'square';
+      o.frequency.setValueAtTime(freq, t0);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.linearRampToValueAtTime(gain == null ? 0.12 : gain, t0 + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(g); g.connect(this.master);
+      o.start(t0); o.stop(t0 + dur + 0.03);
+    }catch(e){}
+  },
+  play(name){
+    if (!this.on) return;
+    switch (name){
+      case 'atk':     this.tone(330, 0, 0.09, 'square', 0.10); this.tone(220, 0.02, 0.11, 'square', 0.07); break;
+      case 'crit':    this.tone(880, 0, 0.09, 'square', 0.12); this.tone(1320, 0.05, 0.12, 'square', 0.11);
+                      this.tone(1760, 0.10, 0.16, 'triangle', 0.09); break;
+      case 'skill':   this.tone(523, 0, 0.10, 'sine', 0.08); this.tone(784, 0.04, 0.13, 'sine', 0.05); break;
+      case 'ac':      [523, 659, 784, 1047, 1319].forEach((f, i) => this.tone(f, i * 0.065, 0.20, 'triangle', 0.11)); break;
+      case 'hurt':    this.tone(140, 0, 0.22, 'sawtooth', 0.10); this.tone(90, 0.03, 0.20, 'sawtooth', 0.08); break;
+      case 'upgrade': this.tone(659, 0, 0.10, 'triangle', 0.10); this.tone(988, 0.06, 0.15, 'triangle', 0.11); break;
+      case 'pick':    this.tone(587, 0, 0.08, 'triangle', 0.08); break;
+      case 'lose':    [392, 330, 262, 196].forEach((f, i) => this.tone(f, i * 0.12, 0.32, 'sawtooth', 0.09)); break;
+    }
+  }
+};
+function toggleSfx(){
+  Sfx.on = !Sfx.on;
+  if (Sfx.on) Sfx.play('pick');
+  render();
+}
+
 function endTurn(){
   if (!G.battle) return;
   G.discardPile.push(...G.hand);
@@ -931,7 +1049,7 @@ function endTurn(){
   drawCards(hasRelic('cup') ? 6 : 5);
   log(`—— 第 ${e.turn} 回合，能量 ${G.energy} ——`);
   render();
-  if (hurt > 0) showFloatOn('hpStat', '-' + hurt, 'down');
+  if (hurt > 0){ Sfx.play('hurt'); showFloatOn('hpStat', '-' + hurt, 'down'); }
 }
 
 function winBattle(){
@@ -940,8 +1058,11 @@ function winBattle(){
   G.compScore += gain;
   G.score += gain;
   G.solved[G.problemIdx] = { name: b.name, score: gain, ac: true };
+  if (G.stats) G.stats.acs++;
+  unlockAch('firstAc');
   log(`<span class="c-ac">AC！${b.name} 拿下，本题 ${gain} 分。本场累计 ${G.compScore} 分。</span>`);
   showAC();
+  Sfx.play('ac');
   // 心态不回满：AC 只回一口气 8 点，剩下的要省着用
   G.hp = Math.min(G.maxHp, G.hp + 8);
 
@@ -971,6 +1092,7 @@ function takeReward(id){
   }
   if (G.pendingReward && G.pendingReward.kind === 'card' && id){
     G.deck.push(makeCard(id));
+    Sfx.play('pick');
     log(`卡组加入：${CARDS[id].name}。`);
   }
   G.pendingReward = null;
@@ -1036,9 +1158,17 @@ function finishRun(won, reason){
   meta.runs += 1;
   meta.exp += G.score;
   if (G.score > meta.best){ meta.best = G.score; meta.bestRank = r; }
-  if (r === 'Au') meta.ach.firstAu = true;
-  if (!won) meta.ach.zero = true;
+  if (r === 'Au') unlockAch('firstAu');
+  if (!won) unlockAch('zero');
+  if (won && G.hp >= G.maxHp * 0.7) unlockAch('clean');
+  // 今日挑战：记下当天的最好成绩
+  if (G.daily){
+    const t = todayStr();
+    if (!meta.daily || meta.daily.date !== t) meta.daily = { date:t, best:0, bestRank:'' };
+    if (G.score > meta.daily.best){ meta.daily.best = G.score; meta.daily.bestRank = r; }
+  }
   saveMeta();
+  Sfx.play(won ? 'ac' : 'lose');
   log(`生涯结束：打到 ${G.doneComps.length} 场比赛，总分 ${G.score}，评级 ${r}。`);
   render();
 }
@@ -1059,6 +1189,7 @@ function intermissionUpgrade(i){
   if (!card || card.up) { log('这张已经升级过了。'); render(); return; }
   card.up = true;
   G.showUpg = false;
+  Sfx.play('upgrade');
   log(`${CARDS[card.id].name} 升级：${upgradeDesc(CARDS[card.id])}。`);
   continueComp();
 }
@@ -1079,11 +1210,15 @@ function saveGame(){
   try{ localStorage.setItem(SAVE_KEY, JSON.stringify({seed:G.seed, rngState:rng.getState(), G})); }catch(e){}
 }
 function loadGame(){
-  const raw = localStorage.getItem(SAVE_KEY);
-  if (!raw) return false;
+  let raw = localStorage.getItem(SAVE_KEY);
+  if (!raw){
+    const old = localStorage.getItem(OLD_SAVE_KEY);   // v9 的存档接着玩
+    if (!old) return false;
+    raw = old;
+  }
   try{
     const d = JSON.parse(raw);
-    if (!d.G || d.G.v !== 'v9') return false;
+    if (!d.G || (d.G.v !== 'v9' && d.G.v !== 'v10')) return false;
     G = d.G; rng = mulberry32(d.seed); rng.setState(d.rngState);
     // 结构修补
     G.block = G.block || 0;
@@ -1094,8 +1229,13 @@ function loadGame(){
     if (!Array.isArray(G.queue) || !G.queue.length) G.queue = ['csps'];
     if (!Array.isArray(G.solved)) G.solved = [];
     if (!Array.isArray(G.doneComps)) G.doneComps = [];
+    if (!G.stats || typeof G.stats !== 'object') G.stats = freshStats();
+    if (typeof G.showAch !== 'boolean') G.showAch = false;
+    if (typeof G.daily !== 'boolean') G.daily = false;
+    G.v = 'v10';
     G.removing = false; G.showUpg = false; G.showDeck = false; G.showCodex = false;
     if (typeof G.tut !== 'number') G.tut = -1;
+    if (G.compId) ensureProblems();
     if (G.battle){
       if (!Array.isArray(G.battle.pattern) || !G.battle.pattern.length) G.battle.pattern = ['atk'];
       if (G.battle.intentIdx == null) G.battle.intentIdx = 0;
@@ -1111,8 +1251,45 @@ function log(msg){
   if (G.log.length > 40) G.log.length = 40;
 }
 
+/* ══════════════════ 成就 ══════════════════ */
+const ACHS = [
+  { id:'firstAc',  name:'首个 AC',   txt:'第一次把一道题打满 100%' },
+  { id:'apio',     name:'亚太交流',  txt:'打完 APIO 支线' },
+  { id:'noipPass', name:'通过提高组', txt:'通过 NOIP，晋级省选' },
+  { id:'noiGold',  name:'集训队',    txt:'NOI 拿到金牌' },
+  { id:'firstAu',  name:'首次 Au',   txt:'打穿 IOI' },
+  { id:'zero',     name:'爆零纪念',  txt:'第一次止步于晋级线' },
+  { id:'clean',    name:'满血通关',  txt:'带着 70% 以上心态打穿 IOI' },
+  { id:'combo5',   name:'连击大师',  txt:'同一回合连打 5 张攻击牌' },
+  { id:'crit3',    name:'暴击三连',  txt:'一场比赛打出 3 次暴击' },
+  { id:'hit250',   name:'一锤定音',  txt:'单次推进达到 250' },
+];
+const ACH_NAME = {};
+ACHS.forEach(a => { ACH_NAME[a.id] = a.name; });
+
+function unlockAch(id){
+  if (!meta.ach) meta.ach = {};
+  if (meta.ach[id]) return;
+  meta.ach[id] = true;
+  saveMeta();
+  showToast('🏅 成就解锁：' + (ACH_NAME[id] || id));
+}
+function showToast(text){
+  try{
+    if (!document.body || typeof document.body.appendChild !== 'function') return;
+    const d = document.createElement('div');
+    d.className = 'toast';
+    d.textContent = text;
+    document.body.appendChild(d);
+    setTimeout(() => { try { d.remove(); } catch (e) {} }, 2800);
+  }catch(e){}
+}
+
 /* ══════════════════ 渲染 ══════════════════ */
-const ACH_NAME = {firstAu:'首次 Au', zero:'爆零纪念', clean:'满血通关'};
+function statsLine(s){
+  if (!s) return '';
+  return `最高一击 ${s.maxHit} · 最高连击 ×${s.maxCombo} · 暴击 ${s.crits} 次 · 总推进 ${s.damage}`;
+}
 
 function bar(cls, cur, max, label){
   const pct = Math.max(0, Math.min(100, cur / max * 100));
@@ -1147,7 +1324,7 @@ const TUTORIAL = [
   {
     sel: '.map',
     title: '挑一道题开打',
-    text: '每场比赛 4 题（CSP-S、NOIP、省选）或 6 题（NOI、IOI），最后一题是压轴。点一道题就进战斗。每题满分 100；打不完也有<b>部分分</b>。'
+    text: '每场比赛 4 题（CSP-S、NOIP、省选）或 6 题（NOI、IOI），最后一题是压轴。题目列表会写出每道题的名字、难度、题血、攻击和<b>认的算法</b>——先看跟你手里的牌配不配，再决定做哪道。每题满分 100；打不完也有<b>部分分</b>。'
   },
   {
     sel: '#enemy',
@@ -1233,7 +1410,7 @@ function render(){
   saveGame();
 
   let h = `<h1>AC！从爆零到 Au</h1>
-  <div class="sub">v9 · OI 生涯 · 部分分 · 每场独立结算 · 种子 ${G.seed}</div>`;
+  <div class="sub">v10 · OI 生涯 · 部分分 · 每场独立结算 · ${G.daily ? '今日挑战 · ' : ''}种子 ${G.seed}</div>`;
 
   h += `<details class="tips"><summary>怎么玩</summary>
     <p>从 <b>CSP-S 复赛</b>一路打向 <b>IOI</b>：每场比赛是正规赛制（CSP-S/NOIP/省选 4 题、NOI/IOI 6 题），
@@ -1245,7 +1422,8 @@ function render(){
     每道题只认特定算法（题面写着“认这些算法”），用不匹配的牌伤害 ×0.65，暴力枚举和随机化爬山除外。
     <b>心态不会自动回满</b>：上一场剩多少带多少，做对一题只回 8 点；中场休息只能在「优化一张牌 / 休整 +100 心态 / 直接走」里选一项。
     升级时攻击牌升威力，技能牌升自己的效果（护盾、抽牌、回血…）。
-    心态归零当场交卷（正在做的那题按进度折算部分分）。</p>
+    心态归零当场交卷（正在做的那题按进度折算部分分）。
+    <b>成就</b>跨存档累积；打穿一局后可以点<b>今日挑战</b>用当天固定的种子再来一局，每天跟同一套题多较劲一次。</p>
   </details>`;
 
   const hpPct = Math.max(0, Math.min(100, G.hp / G.maxHp * 100));
@@ -1256,10 +1434,12 @@ function render(){
     <span class="pill">🏆 总分 <b>${G.score}</b></span>
     <span class="pill clickable" onclick="showDeck()">📚 卡组 <b>${G.deck.length}</b></span>
     <span class="pill clickable" onclick="showCodex()">📖 图鉴</span>
+    <span class="pill clickable" onclick="showAch()">🏅 成就 <b>${Object.keys(meta.ach || {}).length}</b>/${ACHS.length}</span>
     <span class="pill">🎵 音乐
       <button class="ghost" style="padding:1px 7px;font-size:11px" onclick="toggleBgm()">${Bgm.playing ? '⏸' : '▶'}</button>
       <input class="vol" type="range" min="0" max="100" value="${Math.round(Bgm.volume * 100)}"
         oninput="setBgmVolume(this.value)">
+      <button class="ghost" style="padding:1px 7px;font-size:11px" title="音效开关" onclick="toggleSfx()">${Sfx.on ? '🔊' : '🔇'}</button>
     </span>
     ${G.relics && G.relics.length
       ? `<span class="pill">🎒 遗物 ${G.relics.map(k => RELICS[k].name).join(' / ')}</span>` : ''}
@@ -1293,6 +1473,8 @@ function render(){
     const why = G.won ? `通关 IOI，国家队登顶！`
       : G.endReason === 'line' ? `止步 ${last ? last.name : ''}：${last ? last.score : 0} 分，没到晋级线。`
       : `倒在 ${G.compName || ''}，心态归零交卷。`;
+    const gotAch = ACHS.filter(a => meta.ach && meta.ach[a.id]);
+    const dd = (meta.daily && meta.daily.date === todayStr()) ? meta.daily : null;
     h += `<div class="over">
       <div class="big">${G.score} 分</div>
       <div class="rank" style="color:${col}">生涯评级 ${r}</div>
@@ -1301,10 +1483,19 @@ function render(){
     (G.doneComps || []).forEach(c => {
       h += `<div class="item"><b>${c.name}</b> ${c.score} 分 —— ${c.medal}</div>`;
     });
-    h += `</div>
+    h += `</div>`;
+    if (last && last.stats){
+      h += `<div class="stline">${last.name} 数据：${statsLine(last.stats)}</div>`;
+    }
+    h += `<div style="margin-top:10px">${gotAch.length
+        ? gotAch.map(a => `<span class="ach">🏅 ${a.name}</span>`).join('')
+        : '<span style="font-size:11.5px;color:var(--dim)">还没有解锁成就，再打一局试试</span>'}</div>
       <div style="font-size:12px;color:var(--dim);margin-top:10px">
-        最高 ${meta.best}（${meta.bestRank || '—'}）· 累计 ${meta.runs} 局</div>
-      <div class="row" style="margin-top:14px"><button class="primary" onclick="restart()">再来一局</button></div>
+        最高 ${meta.best}（${meta.bestRank || '—'}）· 累计 ${meta.runs} 局${dd ? ` · 今日挑战最佳 ${dd.best}（${dd.bestRank || '—'}）` : ''}</div>
+      <div class="row" style="margin-top:14px">
+        <button class="primary" onclick="restart()">再来一局</button>
+        <button onclick="startDaily()">🎯 今日挑战（${todayStr()}）</button>
+      </div>
     </div>`;
   } else if (G.phase === 'reward'){
     h += `<div class="over">
@@ -1314,14 +1505,24 @@ function render(){
     </div>`;
   } else if (G.phase === 'problems'){
     const c = comp(G.compId);
+    const probs = Array.isArray(G.problems) ? G.problems : [];
     h += `<div class="map">`;
     for (let i = 0; i < G.problemsTotal; i++){
       const done = G.solved[i];
+      const p = probs[i];
       const tag = done ? (done.ac ? '已 AC' : '已交卷') + '，' + done.score + ' 分' : '';
+      const tierIco = p ? (p.tier === 'boss' ? '👑' : p.tier === 'elite' ? '💀' : '⚔') : '⚔';
+      const pref = p && p.prefer && p.prefer.length
+        ? p.prefer.map(k => CARDS[k] ? CARDS[k].name : k).join(' · ') : '无';
+      const title = p ? `第 ${i + 1} 题 · ${p.name}` : `第 ${i + 1} 题`;
+      const desc = done
+        ? `${p ? p.name + ' · ' : ''}${tag}`
+        : (p ? `${p.tier === 'boss' ? '压轴' : p.tier === 'elite' ? '精英' : '普通'} · 题血 ${p.hp} · 攻 ${p.atk} · 认 ${pref}`
+             : '点击应战 · 打满 100 分；打掉 25% / 50% / 75% 也能拿 20 / 40 / 60 部分分。');
       h += `<div class="node" onclick="pickProblem(${i})">
-        <div class="ico">${done ? (done.ac ? '✅' : '🟡') : i === G.problemsTotal - 1 ? '👑' : '⚔'}</div>
-        <div><div class="nt">第 ${i + 1} 题${tag ? `（${tag}）` : ''}</div>
-        <div class="nd">${done ? done.name : '点击应战 · 打满 100 分；打掉 25% / 50% / 75% 也能拿 20 / 40 / 60 部分分。'}</div></div>
+        <div class="ico">${done ? (done.ac ? '✅' : '🟡') : tierIco}</div>
+        <div><div class="nt">${title}${tag ? `（${tag}）` : ''}</div>
+        <div class="nd">${desc}</div></div>
       </div>`;
     }
     h += `</div>`;
@@ -1349,6 +1550,7 @@ function render(){
         <div style="font-size:17px;font-weight:800">🏁 ${lastc.name} 结束 · 中场休息</div>
         <div style="font-size:12.5px;color:var(--dim);margin-top:6px">
           ${lastc.score} 分 · ${lastc.medal}　下面三项只能选一项：要回心态就选「休整一下」。</div>
+        ${lastc.stats ? `<div class="stline">本场数据：${statsLine(lastc.stats)}</div>` : ''}
       </div>`;
       h += `<div class="map">
         <div class="node" onclick="showUpgrade()"><div class="ico">🔧</div>
@@ -1514,6 +1716,23 @@ function render(){
     app.insertAdjacentHTML('beforeend', m);
   }
 
+  // 成就墙
+  if (G.showAch){
+    const gotN = ACHS.filter(a => meta.ach && meta.ach[a.id]).length;
+    let m = `<div class="modal"><div class="box" style="max-width:700px"><h2>成就 · ${gotN} / ${ACHS.length}</h2>
+      <div class="hint">跨存档累积解锁。打个一两局就会陆陆续续亮起来。</div><div class="cards3">`;
+    ACHS.forEach(a => {
+      const got = !!(meta.ach && meta.ach[a.id]);
+      m += `<div class="pick" style="cursor:default;${got ? '' : 'opacity:.45'}">
+        <div class="nm">${got ? '🏅' : '🔒'} ${a.name}</div>
+        <div class="ct">${a.txt}</div>
+      </div>`;
+    });
+    m += `</div><div class="row" style="margin-top:12px">
+      <button class="primary" onclick="closeAch()">关闭</button></div></div></div>`;
+    app.insertAdjacentHTML('beforeend', m);
+  }
+
   // 新手教程（浮在页底，一步一步来）
   if (G.tut != null && G.tut >= 0 && G.tut < TUTORIAL.length){
     app.insertAdjacentHTML('beforeend', tutorialHtml());
@@ -1541,6 +1760,23 @@ function showDeck(){ G.showDeck = true; render(); }
 function closeDeck(){ G.showDeck = false; render(); }
 function showCodex(){ G.showCodex = true; render(); }
 function closeCodex(){ G.showCodex = false; render(); }
+function showAch(){ G.showAch = true; render(); }
+function closeAch(){ G.showAch = false; render(); }
+
+/* 今日挑战：用当天日期做种子，每天一局一样的题 */
+function todayStr(){
+  const d = new Date();
+  const p = n => (n < 10 ? '0' + n : '' + n);
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+}
+function dailySeed(){ return Number(todayStr().replace(/-/g, '')); }
+function startDaily(){
+  if (G && !G.over && G.score > 0 && !confirm('这局还没打完，确定开始今日挑战？')) return;
+  localStorage.removeItem(SAVE_KEY);
+  newRun(dailySeed());
+  saveGame();
+  render();
+}
 
 function restart(){
   if (G && !G.over && G.score > 0 && !confirm('这局还没打完，确定重开？')) return;
