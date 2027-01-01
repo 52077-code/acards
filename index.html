@@ -181,6 +181,22 @@
   .floorline b{color:var(--ink)}
   .ach{display:inline-block;font-size:11px;border:1px solid #3d2f00;background:#2d2410;color:var(--warn);
     border-radius:20px;padding:1px 9px;margin:3px 4px 0 0}
+
+  .tut-hl{position:relative;z-index:131;outline:2px solid var(--acc);outline-offset:4px;border-radius:10px;
+    box-shadow:0 0 0 6px rgba(63,185,80,.15),0 0 26px rgba(63,185,80,.4)}
+  .tut{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:140;
+    width:min(760px,calc(100vw - 28px));background:#0e1511;border:1px solid #2e6a3d;border-radius:12px;
+    padding:12px 16px 13px;box-shadow:0 14px 44px rgba(0,0,0,.75);font-size:13px;color:var(--ink)}
+  .tut .tut-head{display:flex;justify-content:space-between;align-items:center;font-size:11.5px;color:var(--dim);margin-bottom:4px}
+  .tut .tut-step{color:var(--acc);font-weight:700;letter-spacing:.3px}
+  .tut .tut-dots{display:flex;gap:4px}
+  .tut .tutdot{width:7px;height:7px;border-radius:50%;background:#27313d}
+  .tut .tutdot.cur{background:var(--acc);box-shadow:0 0 6px rgba(63,185,80,.7)}
+  .tut .tut-title{font-size:14.5px;font-weight:800;margin-bottom:3px}
+  .tut .tut-text{font-size:12.5px;line-height:1.8;color:#c9d4df}
+  .tut .tut-text b{color:var(--acc)}
+  .tut .tut-row{display:flex;gap:8px;align-items:center;margin-top:10px}
+  .tut .tut-row .spacer{flex:1}
 </style>
 </head>
 <body>
@@ -301,7 +317,7 @@ function mulberry32(a){
 const SAVE_KEY = 'ac_save_v9';
 const META_KEY = 'ac_meta_v9';
 let G = null, rng = null;
-let meta = {runs:0, best:0, bestRank:'', exp:0, ach:{}};
+let meta = {runs:0, best:0, bestRank:'', exp:0, ach:{}, tutDone:false};
 
 function loadMeta(){
   try{
@@ -419,7 +435,8 @@ function newRun(){
     compId:null, compName:'', problemsTotal:0, problemIdx:0, compScore:0,
     solved:[], doneComps:[], queue:['csps'], nextComp:null, apioDone:false,
     pickQueue:null, pendingReward:null, removing:false, showUpg:false, showDeck:false, showCodex:false,
-    turnStats:{dmg:0}
+    turnStats:{dmg:0},
+    tut: meta.tutDone ? -1 : 0
   };
   log('从 CSP-S 复赛起步，一路打向 IOI。每场比赛独立结算，拿奖才能晋级。');
   log('初始卡组 10 张：暴力、前缀和、小睡、读题、咖啡、贪心。');
@@ -1078,6 +1095,7 @@ function loadGame(){
     if (!Array.isArray(G.solved)) G.solved = [];
     if (!Array.isArray(G.doneComps)) G.doneComps = [];
     G.removing = false; G.showUpg = false; G.showDeck = false; G.showCodex = false;
+    if (typeof G.tut !== 'number') G.tut = -1;
     if (G.battle){
       if (!Array.isArray(G.battle.pattern) || !G.battle.pattern.length) G.battle.pattern = ['atk'];
       if (G.battle.intentIdx == null) G.battle.intentIdx = 0;
@@ -1114,6 +1132,101 @@ function subtaskBar(b){
   return s;
 }
 
+/* ══════════════════ 新手教程：一次只讲一步 ══════════════════ */
+const TUTORIAL = [
+  {
+    sel: '.hud',
+    title: '认识顶栏：每个数字都有中文名',
+    text: '❤ <b>心态</b>是血，归零就当场交卷；🛡 <b>护盾</b>会在敌人出手时先顶伤害，回合结束清零；⚡ <b>能量</b>每回合 3 点，出牌要花；🏆 <b>总分</b>是整个生涯累计。📚 卡组、📖 图鉴随时能点开看。'
+  },
+  {
+    sel: '.floors',
+    title: '这一行是比赛进度',
+    text: '比赛名、已做几题、本场分数 / 晋级线、当前奖项都在这行。每场独立结算：打完按本场分数评奖，<b>够晋级线才能进下一站</b>，分数不带到下一场。'
+  },
+  {
+    sel: '.map',
+    title: '挑一道题开打',
+    text: '每场比赛 4 题（CSP-S、NOIP、省选）或 6 题（NOI、IOI），最后一题是压轴。点一道题就进战斗。每题满分 100；打不完也有<b>部分分</b>。'
+  },
+  {
+    sel: '#enemy',
+    title: '题目先亮出下一手',
+    text: '敌人每回合都会告诉你它要干什么：攻击扣<b>心态</b>、加攻越打越疼、塞 WA 废牌、连击。护盾会在它出手时先顶伤害，然后清零。'
+  },
+  {
+    sel: '.subs',
+    title: '血条下面的部分分档位',
+    text: '把题血打掉 25% / 50% / 75%，分别拿 20 / 40 / 60 分；打满 100% 才是 AC 拿 100 分。打不动时点<b>交卷本题</b>，已经到手的分照算。'
+  },
+  {
+    sel: '.hand',
+    title: '每回合：3 能量、抽 5 张',
+    text: '<b>攻击牌</b>推进题目进度，同回合连打还有连击加成；<b>技能牌</b>给护盾、抽牌、回能量或加攻。题目只认特定算法，不适配的牌伤害 ×0.65。'
+  },
+  {
+    sel: '.hud',
+    title: '打完一场：中场休息三选一',
+    text: '心态不自动回复，做对一题只回 8 点，上一场剩多少带多少。每次中场休息在<b>优化一张牌</b>、<b>休整 +100 心态</b>、<b>直接进下一场</b>里选一项。'
+  },
+  {
+    sel: null,
+    title: '目标：CSP-S → NOIP → 省选 → NOI → IOI',
+    text: '每场都要拿到够线的奖项才能晋级；心态归零当场交卷。打穿 IOI，就是 Au。'
+  },
+];
+function tutNext(){
+  if (!G || typeof G.tut !== 'number' || G.tut < 0) return;
+  if (G.tut < TUTORIAL.length - 1) G.tut++;
+  else { G.tut = -1; meta.tutDone = true; saveMeta(); }
+  render();
+}
+function tutPrev(){
+  if (!G || typeof G.tut !== 'number' || G.tut <= 0) return;
+  G.tut--;
+  render();
+}
+function tutClose(){
+  if (!G) return;
+  G.tut = -1;
+  meta.tutDone = true;
+  saveMeta();
+  render();
+}
+function startTutorial(){
+  if (!G) return;
+  G.tut = 0;
+  render();
+}
+function tutorialHtml(){
+  if (!G || typeof G.tut !== 'number' || G.tut < 0 || G.tut >= TUTORIAL.length) return '';
+  const st = TUTORIAL[G.tut];
+  const dots = TUTORIAL.map((_, i) => `<span class="tutdot ${i === G.tut ? 'cur' : ''}"></span>`).join('');
+  return `<div class="tut" id="tutbox">
+    <div class="tut-head">
+      <span class="tut-step">新手教程 · 第 ${G.tut + 1} / ${TUTORIAL.length} 步</span>
+      <span class="tut-dots">${dots}</span>
+    </div>
+    <div class="tut-title">${st.title}</div>
+    <div class="tut-text">${st.text}</div>
+    <div class="tut-row">
+      <button class="ghost" onclick="tutClose()">跳过教程</button>
+      <span class="spacer"></span>
+      ${G.tut > 0 ? `<button onclick="tutPrev()">上一步</button>` : ''}
+      <button class="primary" onclick="tutNext()">${G.tut === TUTORIAL.length - 1 ? '开始游戏' : '下一步'}</button>
+    </div>
+  </div>`;
+}
+function tutHighlight(){
+  if (!G || typeof G.tut !== 'number' || G.tut < 0 || G.tut >= TUTORIAL.length) return;
+  const st = TUTORIAL[G.tut];
+  if (!st.sel) return;
+  try{
+    const el = document.querySelector(st.sel);
+    if (el) el.classList.add('tut-hl');
+  }catch(e){}
+}
+
 function render(){
   const app = document.getElementById('app');
   if (!G) return;
@@ -1137,34 +1250,41 @@ function render(){
 
   const hpPct = Math.max(0, Math.min(100, G.hp / G.maxHp * 100));
   h += `<div class="hud">
-    <span class="pill" id="hpStat">❤ <b>${G.hp}</b>/${G.maxHp}<span class="track"><i style="width:${hpPct}%"></i></span></span>
-    <span class="pill shield">🛡 <b>${G.block || 0}</b></span>
-    <span class="pill energy">⚡ <b>${G.energy}</b></span>
-    <span class="pill">🏆 <b>${G.score}</b></span>
+    <span class="pill" id="hpStat">❤ 心态 <b>${G.hp}</b>/${G.maxHp}<span class="track"><i style="width:${hpPct}%"></i></span></span>
+    <span class="pill shield">🛡 护盾 <b>${G.block || 0}</b></span>
+    <span class="pill energy">⚡ 能量 <b>${G.energy}</b></span>
+    <span class="pill">🏆 总分 <b>${G.score}</b></span>
     <span class="pill clickable" onclick="showDeck()">📚 卡组 <b>${G.deck.length}</b></span>
     <span class="pill clickable" onclick="showCodex()">📖 图鉴</span>
-    <span class="pill">🎵
+    <span class="pill">🎵 音乐
       <button class="ghost" style="padding:1px 7px;font-size:11px" onclick="toggleBgm()">${Bgm.playing ? '⏸' : '▶'}</button>
       <input class="vol" type="range" min="0" max="100" value="${Math.round(Bgm.volume * 100)}"
         oninput="setBgmVolume(this.value)">
     </span>
     ${G.relics && G.relics.length
-      ? `<span class="pill">🎒 ${G.relics.map(k => RELICS[k].name).join(' / ')}</span>` : ''}
+      ? `<span class="pill">🎒 遗物 ${G.relics.map(k => RELICS[k].name).join(' / ')}</span>` : ''}
     <span class="push">
+      <button class="ghost" onclick="startTutorial()">新手教程</button>
       <button class="ghost" onclick="restart()">重开</button>
     </span>
   </div>`;
 
   h += `<div class="floors">`;
   const curComp = comp(G.compId);
+  const nxtInfo = !curComp ? comp(G.nextComp) : null;
   const medalNow = curComp ? pickMedal(curComp, G.compScore) : '';
-  for (let i = 0; i < (G.problemsTotal || 0); i++){
+  const dotCount = G.problemsTotal || (nxtInfo ? nxtInfo.problems : 0);
+  for (let i = 0; i < dotCount; i++){
     const cls = G.solved[i] ? 'done' : (G.problemIdx === i && G.phase === 'battle' ? 'cur' : '');
     h += `<span class="dot ${cls}"></span>`;
   }
-  h += `<span class="lbl">${G.compName || ''} · 已做 <b>${(G.solved||[]).filter(Boolean).length}</b>/${G.problemsTotal||0} 题
-    · 本场 <b style="color:${curComp && G.compScore >= curComp.unlock ? 'var(--acc)' : 'var(--ink)'}">${G.compScore}</b> / 线 ${curComp ? curComp.unlock : '—'}
-    ${medalNow ? ' · ' + medalNow : ''}</span></div>`;
+  if (nxtInfo){
+    h += `<span class="lbl">即将开始：${nxtInfo.name} · ${nxtInfo.problems} 题 · 晋级线 ${nxtInfo.unlock} 分</span></div>`;
+  } else {
+    h += `<span class="lbl">${G.compName || ''} · 已做 <b>${(G.solved||[]).filter(Boolean).length}</b>/${G.problemsTotal||0} 题
+      · 本场 <b style="color:${curComp && G.compScore >= curComp.unlock ? 'var(--acc)' : 'var(--ink)'}">${G.compScore}</b> 分 / 晋级线 ${curComp ? curComp.unlock : '—'} 分
+      ${medalNow ? ' · ' + medalNow : ''}</span></div>`;
+  }
 
   if (G.phase === 'over'){
     const r = rank();
@@ -1212,19 +1332,33 @@ function render(){
   } else if (G.phase === 'intermission'){
     const nxt = comp(G.nextComp);
     const lastc = (G.doneComps || [])[G.doneComps.length - 1];
-    h += `<div class="over" style="text-align:left">
-      <div style="font-size:17px;font-weight:800">🏁 ${lastc ? lastc.name + ' 结束' : '一场结束'} · 中场休息</div>
-      <div style="font-size:12.5px;color:var(--dim);margin-top:6px">
-        ${lastc ? lastc.score + ' 分 · ' + lastc.medal + '　' : ''}下面三项只能选一项：要回心态就选「休整一下」。</div>
-    </div>`;
-    h += `<div class="map">
-      <div class="node" onclick="showUpgrade()"><div class="ico">🔧</div>
-        <div><div class="nt">优化一张牌</div><div class="nd">选一张牌升级：攻击牌升威力，技能牌升自己的效果。</div></div></div>
-      <div class="node" onclick="intermissionRest()"><div class="ico">😴</div>
-        <div><div class="nt">休整一下</div><div class="nd">回复 100 心态——赛后的回血就靠这项（心态不会自动回满）。</div></div></div>
-      <div class="node" onclick="intermissionSkip()"><div class="ico">➡</div>
-        <div><div class="nt">直接进下一场</div><div class="nd">${nxt ? nxt.name + ' · ' + nxt.problems + ' 题 · 晋级线 ' + nxt.unlock : ''}</div></div></div>
-    </div>`;
+    if (!lastc){
+      h += `<div class="over" style="text-align:left">
+        <div style="font-size:17px;font-weight:800">🚩 准备开赛：${nxt ? nxt.name : ''}</div>
+        <div style="font-size:12.5px;color:var(--dim);margin-top:6px">
+          ${nxt ? nxt.problems + ' 题，每题 100 分，晋级线 ' + nxt.unlock + ' 分。' : ''}可以先优化一张牌，也可以直接进赛场。</div>
+      </div>`;
+      h += `<div class="map">
+        <div class="node" onclick="showUpgrade()"><div class="ico">🔧</div>
+          <div><div class="nt">优化一张牌</div><div class="nd">选一张牌升级：攻击牌升威力，技能牌升自己的效果。</div></div></div>
+        <div class="node" onclick="intermissionSkip()"><div class="ico">▶</div>
+          <div><div class="nt">开始比赛</div><div class="nd">${nxt ? nxt.name + ' · ' + nxt.problems + ' 题 · 晋级线 ' + nxt.unlock : ''}</div></div></div>
+      </div>`;
+    } else {
+      h += `<div class="over" style="text-align:left">
+        <div style="font-size:17px;font-weight:800">🏁 ${lastc.name} 结束 · 中场休息</div>
+        <div style="font-size:12.5px;color:var(--dim);margin-top:6px">
+          ${lastc.score} 分 · ${lastc.medal}　下面三项只能选一项：要回心态就选「休整一下」。</div>
+      </div>`;
+      h += `<div class="map">
+        <div class="node" onclick="showUpgrade()"><div class="ico">🔧</div>
+          <div><div class="nt">优化一张牌</div><div class="nd">选一张牌升级：攻击牌升威力，技能牌升自己的效果。</div></div></div>
+        <div class="node" onclick="intermissionRest()"><div class="ico">😴</div>
+          <div><div class="nt">休整一下</div><div class="nd">回复 100 心态——赛后的回血就靠这项（心态不会自动回满）。</div></div></div>
+        <div class="node" onclick="intermissionSkip()"><div class="ico">➡</div>
+          <div><div class="nt">直接进下一场</div><div class="nd">${nxt ? nxt.name + ' · ' + nxt.problems + ' 题 · 晋级线 ' + nxt.unlock : ''}</div></div></div>
+      </div>`;
+    }
   } else if (G.phase === 'battle' && G.battle){
     const b = G.battle;
     const lowHp = b.hp / b.maxHp < 0.25;
@@ -1232,7 +1366,7 @@ function render(){
       <div class="nm">${b.name}</div>
       <div class="meta">${b.desc}</div>
       <span class="trait">${b.trait}</span>
-      ${bar(lowHp ? 'ehp crit' : 'ehp', b.hp, b.maxHp, `${b.hp} / ${b.maxHp}`)}
+      ${bar(lowHp ? 'ehp crit' : 'ehp', b.hp, b.maxHp, `题目进度 ${b.hp} / ${b.maxHp}`)}
       ${subtaskBar(b)}
       ${lowHp ? '<div class="omen">⚡ AC 之兆 · 再推一把就到手了</div>' : ''}
       <div class="intent"><span class="ico">${intentIcon()}</span>下一手：${intentText(currentIntent())}</div>
@@ -1378,6 +1512,12 @@ function render(){
     m += `</div><div class="row" style="margin-top:12px">
       <button class="primary" onclick="closeCodex()">关闭</button></div></div></div>`;
     app.insertAdjacentHTML('beforeend', m);
+  }
+
+  // 新手教程（浮在页底，一步一步来）
+  if (G.tut != null && G.tut >= 0 && G.tut < TUTORIAL.length){
+    app.insertAdjacentHTML('beforeend', tutorialHtml());
+    tutHighlight();
   }
 }
 
