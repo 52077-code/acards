@@ -463,7 +463,7 @@ function newRun(seedOverride){
     compId:null, compName:'', problemsTotal:0, problemIdx:0, compScore:0,
     problems:[], stats:freshStats(), daily:seedOverride != null,
     solved:[], doneComps:[], queue:['csps'], nextComp:null, apioDone:false,
-    pickQueue:null, pendingReward:null, removing:false, showUpg:false, showDeck:false, showCodex:false, showAch:false,
+    pickQueue:null, pendingReward:null, removing:false, showUpg:false, showDeck:false, showCodex:false, showAch:false, showRelic:false,
     turnStats:{dmg:0},
     tut: meta.tutDone ? -1 : 0
   };
@@ -1130,6 +1130,8 @@ function maybeRelic(){
   const r = pick(pool);
   G.relics.push(r);
   log(`<span class="c-tle">获得遗物：${RELICS[r].name} —— ${RELICS[r].txt}</span>`);
+  showToast('🎒 获得遗物：' + RELICS[r].name + ' · ' + RELICS[r].txt);
+  Sfx.play('upgrade');
 }
 
 function loseRun(){
@@ -1231,6 +1233,7 @@ function loadGame(){
     if (!Array.isArray(G.doneComps)) G.doneComps = [];
     if (!G.stats || typeof G.stats !== 'object') G.stats = freshStats();
     if (typeof G.showAch !== 'boolean') G.showAch = false;
+    if (typeof G.showRelic !== 'boolean') G.showRelic = false;
     if (typeof G.daily !== 'boolean') G.daily = false;
     G.v = 'v10';
     G.removing = false; G.showUpg = false; G.showDeck = false; G.showCodex = false;
@@ -1315,6 +1318,11 @@ const TUTORIAL = [
     sel: '.hud',
     title: '认识顶栏：每个数字都有中文名',
     text: '❤ <b>心态</b>是血，归零就当场交卷；🛡 <b>护盾</b>会在敌人出手时先顶伤害，回合结束清零；⚡ <b>能量</b>每回合 3 点，出牌要花；🏆 <b>总分</b>是整个生涯累计。📚 卡组、📖 图鉴随时能点开看。'
+  },
+  {
+    sel: '.hud',
+    title: '遗物：常驻被动，点开看效果',
+    text: '晋级主线时会随机送一件遗物，一局最多 2 件。每件都很实在：机械键盘开局 +1 能量、咖啡杯每回合多抽 1 张、顺手 IDE 攻击 +8……顶栏的 <b>🎒 遗物</b> 点开，就能看到所有遗物的效果和你已有哪几件。'
   },
   {
     sel: '.floors',
@@ -1423,6 +1431,7 @@ function render(){
     <b>心态不会自动回满</b>：上一场剩多少带多少，做对一题只回 8 点；中场休息只能在「优化一张牌 / 休整 +100 心态 / 直接走」里选一项。
     升级时攻击牌升威力，技能牌升自己的效果（护盾、抽牌、回血…）。
     心态归零当场交卷（正在做的那题按进度折算部分分）。
+    <b>遗物</b>是常驻被动（晋级主线随机得，最多 2 件），顶栏 <b>🎒 遗物</b> 点开能看每一件的效果。
     <b>成就</b>跨存档累积；打穿一局后可以点<b>今日挑战</b>用当天固定的种子再来一局，每天跟同一套题多较劲一次。</p>
   </details>`;
 
@@ -1441,8 +1450,7 @@ function render(){
         oninput="setBgmVolume(this.value)">
       <button class="ghost" style="padding:1px 7px;font-size:11px" title="音效开关" onclick="toggleSfx()">${Sfx.on ? '🔊' : '🔇'}</button>
     </span>
-    ${G.relics && G.relics.length
-      ? `<span class="pill">🎒 遗物 ${G.relics.map(k => RELICS[k].name).join(' / ')}</span>` : ''}
+    <span class="pill clickable" onclick="showRelic()">🎒 遗物 <b>${(G.relics||[]).length}</b>${(G.relics||[]).length ? ' ' + G.relics.map(k => RELICS[k].name).join(' / ') : ''}</span>
     <span class="push">
       <button class="ghost" onclick="startTutorial()">新手教程</button>
       <button class="ghost" onclick="restart()">重开</button>
@@ -1716,6 +1724,25 @@ function render(){
     app.insertAdjacentHTML('beforeend', m);
   }
 
+  // 遗物说明
+  if (G.showRelic){
+    const owned = Array.isArray(G.relics) ? G.relics : [];
+    const all = Object.keys(RELICS);
+    let m = `<div class="modal"><div class="box" style="max-width:700px"><h2>遗物 · 已拥有 ${owned.length} / ${all.length}</h2>
+      <div class="hint">遗物是常驻被动效果，晋级主线时随机获得，一局最多 2 件。这里列出了所有遗物的效果。</div><div class="cards3">`;
+    all.forEach(k => {
+      const r = RELICS[k];
+      const got = owned.includes(k);
+      m += `<div class="pick" style="cursor:default;${got ? '' : 'opacity:.5'}">
+        <div class="nm">${got ? '🎒' : '❔'} ${r.name}${got ? '（已拥有）' : ''}</div>
+        <div class="ct">${r.txt}</div>
+      </div>`;
+    });
+    m += `</div><div class="row" style="margin-top:12px">
+      <button class="primary" onclick="closeRelic()">关闭</button></div></div></div>`;
+    app.insertAdjacentHTML('beforeend', m);
+  }
+
   // 成就墙
   if (G.showAch){
     const gotN = ACHS.filter(a => meta.ach && meta.ach[a.id]).length;
@@ -1762,6 +1789,8 @@ function showCodex(){ G.showCodex = true; render(); }
 function closeCodex(){ G.showCodex = false; render(); }
 function showAch(){ G.showAch = true; render(); }
 function closeAch(){ G.showAch = false; render(); }
+function showRelic(){ G.showRelic = true; render(); }
+function closeRelic(){ G.showRelic = false; render(); }
 
 /* 今日挑战：用当天日期做种子，每天一局一样的题 */
 function todayStr(){
