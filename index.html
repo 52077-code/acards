@@ -231,28 +231,28 @@ const CARDS = {
   brute:  {name:'暴力枚举', cost:1, type:'atk', power:22, draw:1, lv:4, txt:'抽 1 张'},
   prefix: {name:'前缀和',   cost:1, type:'atk', power:34, lv:1, txt:'没有附加'},
   greedy: {name:'贪心',     cost:1, type:'atk', power:26, aoeBuff:5, lv:3, txt:'本回合攻击 +5'},
-  dsu:    {name:'并查集',   cost:1, type:'atk', power:24, block:8, lv:2, txt:'8 护盾'},
+  dsu:    {name:'并查集',   cost:1, type:'atk', power:24, block:6, lv:2, txt:'6 护盾'},
   hash:   {name:'字符串哈希',cost:1,type:'atk', power:26, draw:1, lv:2, txt:'抽 1 张'},
-  stack:  {name:'单调栈',   cost:1, type:'atk', power:31, lv:2, txt:'没有附加'},
-  pow:    {name:'快速幂',   cost:1, type:'atk', power:30, lv:1, txt:'没有附加'},
-  randc:  {name:'随机化爬山',cost:1,type:'atk', power:24, rnd:true, lv:3, txt:'12–36 随机'},
+  stack:  {name:'单调栈',   cost:1, type:'atk', power:31, comboBonus:6, lv:2, txt:'本回合已打出过攻击牌时 +6'},
+  pow:    {name:'快速幂',   cost:1, type:'atk', power:30, firstBonus:8, lv:1, txt:'本回合第一张攻击牌时 +8'},
+  randc:  {name:'随机化爬山',cost:1,type:'atk', power:28, rnd:true, lv:3, txt:'15–40 随机'},
 
   /* —— 2 费 —— */
-  bit:    {name:'树状数组', cost:2, type:'atk', power:56, lv:2, txt:'没有附加'},
-  dij:    {name:'Dijkstra', cost:2, type:'atk', power:62, lv:2, txt:'没有附加'},
-  spfa:   {name:'SPFA',     cost:2, type:'atk', power:54, lv:2, txt:'没有附加'},
-  bs:     {name:'二分答案', cost:2, type:'atk', power:58, lv:2, txt:'没有附加'},
-  kmp:    {name:'KMP',      cost:2, type:'atk', power:60, lv:2, txt:'没有附加'},
-  dp:     {name:'动态规划', cost:2, type:'atk', power:54, lv:3, txt:'没有附加'},
+  bit:    {name:'树状数组', cost:2, type:'atk', power:62, block:8, lv:2, txt:'8 护盾'},
+  dij:    {name:'Dijkstra', cost:2, type:'atk', power:74, lv:2, txt:'没有附加'},
+  spfa:   {name:'SPFA',     cost:2, type:'atk', power:64, comboBonus:6, lv:2, txt:'本回合已打出过攻击牌时 +6'},
+  bs:     {name:'二分答案', cost:2, type:'atk', power:70, lowHpBonus:14, lv:2, txt:'题目血量低于一半时 +14'},
+  kmp:    {name:'KMP',      cost:2, type:'atk', power:66, draw:1, lv:2, txt:'抽 1 张'},
+  dp:     {name:'动态规划', cost:2, type:'atk', power:66, aoeBuff:4, lv:3, txt:'本回合攻击 +4'},
 
   /* —— 3 费 —— */
-  seg:    {name:'线段树',   cost:3, type:'atk', power:96, draw:1, lv:2, txt:'三费一发大的，抽 1 张'},
-  flow:   {name:'网络流',   cost:3, type:'atk', power:100, lv:3, txt:'没有附加'},
+  seg:    {name:'线段树',   cost:3, type:'atk', power:104, draw:1, lv:2, txt:'三费一发大的，抽 1 张'},
+  flow:   {name:'网络流',   cost:3, type:'atk', power:112, lv:3, txt:'没有附加'},
 
   /* —— 技能 —— */
   dap:    {name:'对拍',     cost:1, type:'skill', block:6,  up:{block:9},   upTxt:'9 护盾，下一张攻击 ×1.3', txt:'6 护盾，下一张攻击 ×1.3'},
   kakun:  {name:'卡常',     cost:1, type:'skill', kakun:12, up:{kakun:18}, upTxt:'本回合攻击 +18', txt:'本回合攻击 +12'},
-  sample: {name:'套样例',   cost:1, type:'skill', block:8,  up:{block:12}, upTxt:'12 护盾', txt:'8 护盾'},
+  sample: {name:'套样例',   cost:1, type:'skill', block:10, up:{block:14}, upTxt:'14 护盾', txt:'10 护盾'},
   guard:  {name:'特判',     cost:2, type:'skill', block:18, up:{block:27}, upTxt:'27 护盾', txt:'18 护盾'},
   cheat:  {name:'骗分',     cost:0, type:'skill', cheatDmg:25, up:{cheatDmg:35}, upTxt:'推进 35，这题少拿 10 分', txt:'推进 25，这题少拿 10 分'},
   data:   {name:'造数据',   cost:1, type:'skill', draw:2, aoeBuff:4, up:{draw:3, aoeBuff:6}, upTxt:'抽 3 张，本回合攻击 +6', txt:'抽 2 张，本回合攻击 +4'},
@@ -420,7 +420,7 @@ function makeProblem(i){
   const pool = last ? ENEMY_POOL.boss
              : (mainIdx >= 2 || c.branch ? ENEMY_POOL.elite : ENEMY_POOL.normal);
   const e = pick(pool);
-  const hp = Math.round(e.hp * difficulty * seqMult * 0.52 / 10) * 10;
+  const hp = Math.round(e.hp * difficulty * seqMult * 0.57 / 10) * 10;
   const atk = Math.max(3, Math.round(e.atk * difficulty));
   return {
     id: e.id, name: e.name, desc: e.desc, trait: e.trait,
@@ -487,6 +487,10 @@ function cardPower(card){
   p += (G.buffs.inspire || 0);
   if (G.buffs.print) p = Math.round(p * 1.3);
   p += (G.buffs.kakun || 0);
+  // 位置/血线被动：走同一条计算，卡面显示和实际伤害才一致
+  if (c.firstBonus && !(G.buffs.combo > 0)) p += c.firstBonus;
+  if (c.comboBonus && (G.buffs.combo > 0)) p += c.comboBonus;
+  if (c.lowHpBonus && G.battle && G.battle.hp <= G.battle.maxHp * 0.5) p += c.lowHpBonus;
   return p;
 }
 function cardVals(card){
@@ -718,7 +722,7 @@ function playCard(i){
   if (c.type === 'atk'){
     let p = cardPower(card);
     if (c.rnd){
-      p = 12 + Math.floor(rng() * 25) + (G.buffs.inspire || 0) + (G.buffs.kakun || 0)
+      p = 15 + Math.floor(rng() * 26) + (G.buffs.inspire || 0) + (G.buffs.kakun || 0)
           + (hasRelic('ide') ? 8 : 0);
       if (G.buffs.print) p = Math.round(p * 1.3);
     }
