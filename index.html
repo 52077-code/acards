@@ -230,12 +230,12 @@ const CARDS = {
   /* —— 1 费攻击：22–34，靠附加效果分家，不靠数字大小 —— */
   brute:  {name:'暴力枚举', cost:1, type:'atk', power:22, draw:1, lv:4, txt:'抽 1 张'},
   prefix: {name:'前缀和',   cost:1, type:'atk', power:34, lv:1, txt:'没有附加'},
-  greedy: {name:'贪心',     cost:1, type:'atk', power:26, aoeBuff:3, lv:3, txt:'本回合攻击 +3'},
-  dsu:    {name:'并查集',   cost:1, type:'atk', power:24, block:4, lv:2, txt:'4 护盾'},
-  hash:   {name:'字符串哈希',cost:1,type:'atk', power:24, draw:1, lv:2, txt:'抽 1 张'},
+  greedy: {name:'贪心',     cost:1, type:'atk', power:26, aoeBuff:5, lv:3, txt:'本回合攻击 +5'},
+  dsu:    {name:'并查集',   cost:1, type:'atk', power:24, block:8, lv:2, txt:'8 护盾'},
+  hash:   {name:'字符串哈希',cost:1,type:'atk', power:26, draw:1, lv:2, txt:'抽 1 张'},
   stack:  {name:'单调栈',   cost:1, type:'atk', power:31, lv:2, txt:'没有附加'},
   pow:    {name:'快速幂',   cost:1, type:'atk', power:30, lv:1, txt:'没有附加'},
-  randc:  {name:'随机化爬山',cost:1,type:'atk', power:30, rnd:true, lv:3, txt:'18–42 随机'},
+  randc:  {name:'随机化爬山',cost:1,type:'atk', power:24, rnd:true, lv:3, txt:'12–36 随机'},
 
   /* —— 2 费 —— */
   bit:    {name:'树状数组', cost:2, type:'atk', power:56, lv:2, txt:'没有附加'},
@@ -246,7 +246,7 @@ const CARDS = {
   dp:     {name:'动态规划', cost:2, type:'atk', power:54, lv:3, txt:'没有附加'},
 
   /* —— 3 费 —— */
-  seg:    {name:'线段树',   cost:3, type:'atk', power:96, lv:2, txt:'三费一发大的'},
+  seg:    {name:'线段树',   cost:3, type:'atk', power:96, draw:1, lv:2, txt:'三费一发大的，抽 1 张'},
   flow:   {name:'网络流',   cost:3, type:'atk', power:100, lv:3, txt:'没有附加'},
 
   /* —— 技能 —— */
@@ -255,10 +255,10 @@ const CARDS = {
   sample: {name:'套样例',   cost:1, type:'skill', block:8,  up:{block:12}, upTxt:'12 护盾', txt:'8 护盾'},
   guard:  {name:'特判',     cost:2, type:'skill', block:18, up:{block:27}, upTxt:'27 护盾', txt:'18 护盾'},
   cheat:  {name:'骗分',     cost:0, type:'skill', cheatDmg:25, up:{cheatDmg:35}, upTxt:'推进 35，这题少拿 10 分', txt:'推进 25，这题少拿 10 分'},
-  data:   {name:'造数据',   cost:1, type:'skill', draw:2, up:{draw:3}, upTxt:'抽 3 张', txt:'抽 2 张'},
+  data:   {name:'造数据',   cost:1, type:'skill', draw:2, aoeBuff:4, up:{draw:3, aoeBuff:6}, upTxt:'抽 3 张，本回合攻击 +6', txt:'抽 2 张，本回合攻击 +4'},
   sleep:  {name:'小睡',     cost:1, type:'skill', heal:6, up:{heal:10}, upTxt:'回复 10 心态', txt:'回复 6 心态'},
-  coffee: {name:'咖啡',     cost:0, type:'skill', hpCost:3, up:{hpCost:1}, upTxt:'+1 能量，−1 心态', txt:'+1 能量，−3 心态'},
-  readp:  {name:'读题',     cost:0, type:'skill', block:3, draw:1, up:{block:5}, upTxt:'抽 1 张，5 护盾', txt:'抽 1 张，3 护盾'},
+  coffee: {name:'咖啡',     cost:0, type:'skill', hpCost:3, exhaust:true, up:{hpCost:1}, upTxt:'+1 能量，−1 心态，消耗', txt:'+1 能量，−3 心态，消耗'},
+  readp:  {name:'读题',     cost:0, type:'skill', block:3, draw:1, exhaust:true, up:{block:5}, upTxt:'抽 1 张，5 护盾，消耗', txt:'抽 1 张，3 护盾，消耗'},
   ask:    {name:'问队友',   cost:2, type:'skill', askBuff:7, up:{askBuff:10}, upTxt:'本场战斗攻击永久 +10', txt:'本场战斗攻击永久 +7'},
   rewrite:{name:'重写',     cost:0, type:'skill', rewriteDraw:3, up:{rewriteDraw:4}, upTxt:'弃光手牌，抽 4 张', txt:'弃光手牌，抽 3 张'},
   wa:     {name:'WA 代码',  cost:0, type:'skill', junk:true, txt:'废牌，扔了算完'},
@@ -270,26 +270,26 @@ const STARTER = ['brute','brute','brute','prefix','prefix','sample','sample','sl
 /* ══════════════════ 题目（敌人） ══════════════════ */
 const ENEMIES = [
   /* 普通：10 道，prefer 是这题认的算法，不在里面伤害打折 */
-  {id:'A', name:'区间求和',    tier:'normal', hp:310, atk:6,  prefer:['prefix','bit','seg'],      desc:'n, q ≤ 1e5 · 1s', trait:'稳定', pattern:['atk','atk','atk']},
-  {id:'B', name:'带负边最短路', tier:'normal', hp:330, atk:8,  prefer:['spfa','dij'],              desc:'n ≤ 1e5, m ≤ 2e5 · 2s', trait:'会加攻', pattern:['atk','multi','atk','buff']},
-  {id:'C', name:'计数 DP',      tier:'normal', hp:340, atk:8,  prefer:['dp','bit'],                desc:'n ≤ 2000 · 1s', trait:'稳定', pattern:['atk','atk','buff']},
-  {id:'D', name:'树的直径',     tier:'normal', hp:350, atk:8,  prefer:['dp','seg'],                desc:'n ≤ 2e5 · 1s', trait:'高攻', pattern:['atk','multi','atk','buff']},
-  {id:'E', name:'字符串匹配',   tier:'normal', hp:360, atk:9,  prefer:['kmp','hash'],              desc:'|S| ≤ 1e6 · 1s', trait:'会塞废牌', pattern:['atk','multi','dump','atk']},
-  {id:'F', name:'动态连通性',   tier:'normal', hp:320, atk:6,  prefer:['dsu','bit'],                desc:'n, m ≤ 1e5 · 1s', trait:'稳定', pattern:['atk','atk','multi']},
-  {id:'G', name:'下一个更大元素',tier:'normal',hp:340, atk:8,  prefer:['stack','seg'],              desc:'n ≤ 5e5 · 1s', trait:'高攻', pattern:['atk','buff','atk']},
-  {id:'H', name:'最大化最小值', tier:'normal', hp:350, atk:8,  prefer:['bs','bit'],                desc:'n ≤ 1e5 · 1s', trait:'稳定', pattern:['atk','atk','buff']},
-  {id:'I', name:'区间调度',     tier:'normal', hp:330, atk:6,  prefer:['greedy','bs'],             desc:'n ≤ 2e5 · 1s', trait:'会塞废牌', pattern:['atk','dump','atk']},
-  {id:'J', name:'括号匹配',     tier:'normal', hp:320, atk:6,  prefer:['stack','hash'],            desc:'|S| ≤ 1e6 · 1s', trait:'稳定', pattern:['atk','atk','atk']},
+  {id:'A', name:'区间求和',    tier:'normal', hp:310, atk:6,  prefer:['prefix','bit','seg'],          desc:'n, q ≤ 1e5 · 1s', trait:'稳定', pattern:['atk','atk','atk']},
+  {id:'B', name:'带负边最短路', tier:'normal', hp:330, atk:8,  prefer:['spfa','dij','dp'],            desc:'n ≤ 1e5, m ≤ 2e5 · 2s', trait:'会加攻', pattern:['atk','multi','atk','buff']},
+  {id:'C', name:'计数 DP',      tier:'normal', hp:340, atk:8,  prefer:['dp','bit','pow','prefix'],    desc:'n ≤ 2000 · 1s', trait:'稳定', pattern:['atk','atk','buff']},
+  {id:'D', name:'树的直径',     tier:'normal', hp:350, atk:8,  prefer:['dp','seg','dsu'],             desc:'n ≤ 2e5 · 1s', trait:'高攻', pattern:['atk','multi','atk','buff']},
+  {id:'E', name:'字符串匹配',   tier:'normal', hp:360, atk:9,  prefer:['kmp','hash','dp'],            desc:'|S| ≤ 1e6 · 1s', trait:'会塞废牌', pattern:['atk','multi','dump','atk']},
+  {id:'F', name:'动态连通性',   tier:'normal', hp:320, atk:6,  prefer:['dsu','bit','seg'],            desc:'n, m ≤ 1e5 · 1s', trait:'稳定', pattern:['atk','atk','multi']},
+  {id:'G', name:'下一个更大元素',tier:'normal',hp:340, atk:8,  prefer:['stack','seg','bs'],           desc:'n ≤ 5e5 · 1s', trait:'高攻', pattern:['atk','buff','atk']},
+  {id:'H', name:'最大化最小值', tier:'normal', hp:350, atk:8,  prefer:['bs','bit','dp','greedy'],     desc:'n ≤ 1e5 · 1s', trait:'稳定', pattern:['atk','atk','buff']},
+  {id:'I', name:'区间调度',     tier:'normal', hp:330, atk:6,  prefer:['greedy','bs','dp'],           desc:'n ≤ 2e5 · 1s', trait:'会塞废牌', pattern:['atk','dump','atk']},
+  {id:'J', name:'括号匹配',     tier:'normal', hp:320, atk:6,  prefer:['stack','hash','dp'],          desc:'|S| ≤ 1e6 · 1s', trait:'稳定', pattern:['atk','atk','atk']},
 
   /* 精英：4 道 */
-  {id:'K', name:'最大流',       tier:'elite',  hp:590, atk:11, prefer:['flow','dij'],              desc:'n ≤ 500 · 2s', trait:'精英', pattern:['multi','buff','atk','dump']},
-  {id:'L', name:'区间 DP',      tier:'elite',  hp:610, atk:11, prefer:['dp','seg'],                desc:'n ≤ 300 · 1s', trait:'精英', pattern:['atk','dump','multi','buff']},
-  {id:'M', name:'后缀自动机',   tier:'elite',  hp:640, atk:12, prefer:['hash','kmp'],              desc:'|S| ≤ 1e6 · 2s', trait:'精英', pattern:['atk','multi','atk','buff']},
-  {id:'N', name:'树上背包',     tier:'elite',  hp:650, atk:12, prefer:['dp','dsu'],                desc:'n ≤ 2e5 · 2s', trait:'精英', pattern:['multi','atk','dump','atk']},
+  {id:'K', name:'最大流',       tier:'elite',  hp:590, atk:11, prefer:['flow','dij','spfa','seg'],    desc:'n ≤ 500 · 2s', trait:'精英', pattern:['multi','buff','atk','dump']},
+  {id:'L', name:'区间 DP',      tier:'elite',  hp:610, atk:11, prefer:['dp','seg','kmp'],             desc:'n ≤ 300 · 1s', trait:'精英', pattern:['atk','dump','multi','buff']},
+  {id:'M', name:'后缀自动机',   tier:'elite',  hp:640, atk:12, prefer:['hash','kmp','dp'],            desc:'|S| ≤ 1e6 · 2s', trait:'精英', pattern:['atk','multi','atk','buff']},
+  {id:'N', name:'树上背包',     tier:'elite',  hp:650, atk:12, prefer:['dp','dsu','seg'],             desc:'n ≤ 2e5 · 2s', trait:'精英', pattern:['multi','atk','dump','atk']},
 
   /* Boss：2 道 */
-  {id:'O', name:'压轴综合题',   tier:'boss',   hp:690,  atk:12, prefer:['seg','flow','dp'],        desc:'n ≤ 1e6 · 2s', trait:'Boss', pattern:['atk','multi','buff','dump','atk']},
-  {id:'P', name:'终极对拍',     tier:'boss',   hp:750, atk:14, prefer:['bit','seg','dp'],         desc:'n ≤ 1e6 · 3s', trait:'Boss', pattern:['multi','atk','buff','multi','dump']},
+  {id:'O', name:'压轴综合题',   tier:'boss',   hp:690,  atk:12, prefer:['seg','flow','dp','bit','pow'], desc:'n ≤ 1e6 · 2s', trait:'Boss', pattern:['atk','multi','buff','dump','atk']},
+  {id:'P', name:'终极对拍',     tier:'boss',   hp:750, atk:14, prefer:['bit','seg','dp','flow','pow'],  desc:'n ≤ 1e6 · 3s', trait:'Boss', pattern:['multi','atk','buff','multi','dump']},
 ];
 
 const ENEMY_POOL = {
@@ -420,7 +420,7 @@ function makeProblem(i){
   const pool = last ? ENEMY_POOL.boss
              : (mainIdx >= 2 || c.branch ? ENEMY_POOL.elite : ENEMY_POOL.normal);
   const e = pick(pool);
-  const hp = Math.round(e.hp * difficulty * seqMult * 0.5 / 10) * 10;
+  const hp = Math.round(e.hp * difficulty * seqMult * 0.52 / 10) * 10;
   const atk = Math.max(3, Math.round(e.atk * difficulty));
   return {
     id: e.id, name: e.name, desc: e.desc, trait: e.trait,
@@ -712,13 +712,13 @@ function playCard(i){
   G.energy -= cost;
   if (hasRelic('hdd') && c.type === 'atk') G.buffs.hddUsed = true;
   G.hand.splice(i, 1);
-  G.discardPile.push(card);   // 打出的牌进弃牌堆，牌组才能循环
+  if (!c.exhaust) G.discardPile.push(card);   // 消耗牌本场直接移除，不进弃牌堆
 
   let floatDmg = 0, floatCrit = false, floatCombo = 0, floatOff = false;
   if (c.type === 'atk'){
     let p = cardPower(card);
     if (c.rnd){
-      p = 18 + Math.floor(rng() * 25) + (G.buffs.inspire || 0) + (G.buffs.kakun || 0)
+      p = 12 + Math.floor(rng() * 25) + (G.buffs.inspire || 0) + (G.buffs.kakun || 0)
           + (hasRelic('ide') ? 8 : 0);
       if (G.buffs.print) p = Math.round(p * 1.3);
     }
@@ -771,7 +771,9 @@ function playCard(i){
                      log(`<span class="c-wa">骗分：推进 ${cu.cheatDmg}，但本题最终得分 −10。</span>`);
                      if (G.battle.hp <= 0) { winBattle(); return; }
                      noteSubtask(G.battle); break; }
-      case 'data':   drawCards(cu.draw); log(`造数据：抽 ${cu.draw} 张。`); break;
+      case 'data':   drawCards(cu.draw);
+                     if (cu.aoeBuff) G.buffs.kakun = (G.buffs.kakun || 0) + cu.aoeBuff;
+                     log(`造数据：抽 ${cu.draw} 张，本回合攻击 +${cu.aoeBuff}。`); break;
       case 'sleep':  G.hp = Math.min(G.maxHp, G.hp + cu.heal); log(`小睡：回复 ${cu.heal} 心态。`); break;
       case 'coffee': G.energy += 1; G.hp = Math.max(1, G.hp - cu.hpCost); log(`咖啡：+1 能量，心态 −${cu.hpCost}。`); break;
       case 'readp':  drawCards(cu.draw); log(`读题：抽 ${cu.draw} 张。`); break;
@@ -1707,7 +1709,8 @@ function render(){
         <button class="ghost" onclick="closeCodex()" title="关闭图鉴">关闭 ✕</button>
       </div>
       <div class="hint" style="margin-top:4px">同回合连续出攻击牌会累加连击：第 2 张 +10%、第 3 张 +20%、最多 +50%。
-      所以低费攻击牌适合连打收尾，高费牌适合起手。题目只认特定算法，不适配的伤害 ×0.65。</div>`;
+      所以低费攻击牌适合连打收尾，高费牌适合起手。题目只认特定算法，不适配的伤害 ×0.65。
+      带「消耗」的牌（读题、咖啡）一场战斗只能打一次，打完就移除、不进弃牌堆。</div>`;
     m += `<div style="font-size:12px;color:var(--warn);margin:6px 0 4px">攻击牌</div><div class="cards3">`;
     atks.forEach(id => {
       const c = CARDS[id];
